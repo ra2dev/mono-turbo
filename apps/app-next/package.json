@@ -1,28 +1,33 @@
 {
-  "name": "@repo/next-app",
+  "name": "@repo/app-next",
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
+    "check-types": "tsc --noEmit",
     "clean": "rm -rf .next .turbo",
-    "lint": "next lint"
+    "test": "vitest run"
   },
   "dependencies": {
-    "@types/lodash": "^4.17.13",
-    "lodash": "^4.17.21",
-    "next": "15.3.3",
-    "react": "19.1.0",
-    "react-dom": "19.1.0",
-    "swr": "2.3.3"
+    "@repo/ui": "workspace:*",
+    "next": "^16.3.1",
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "eslint": "^8",
-    "eslint-config-next": "15.0.2"
+    "@repo/vitest-config": "workspace:*",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react-swc": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

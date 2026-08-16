@@ -1,0 +1,21 @@
+import { Button, Card, Input } from '@repo/ui'
+import { useState } from 'react'
+
+export default function App() {
+  const [name, setName] = useState('')
+
+  return (
+    <main>
+      <h1>Rsbuild app</h1>
+      <Card title="Shared library">
+        <p>Rendered with components from @repo/ui.</p>
+        <Input
+          label="Your name"
+          onChange={(event) => setName(event.target.value)}
+          value={name}
+        />
+        <Button onClick={() => setName('')}>Reset</Button>
+      </Card>
+    </main>
+  )
+}

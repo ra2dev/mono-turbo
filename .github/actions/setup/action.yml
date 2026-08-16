@@ -1,31 +1,55 @@
 name: Setup
-description: "Install required dependencies and build site"
+description: Install pnpm, Node and the workspace dependencies
 
 inputs:
   node-version:
-    description: "Node version"
+    description: Node version
     required: true
-    default: "18"
-  pnpm-version:
-    description: "pnpm version"
-    required: true
-    default: "8"
+    default: "24"
+  playwright:
+    description: Install Playwright browsers (set to "true" only for e2e jobs)
+    required: false
+    default: "false"
 
 runs:
-  using: "composite"
+  using: composite
   steps:
     - name: Set up pnpm
-      uses: pnpm/action-setup@v2
-      with:
-        version: ${{ inputs.pnpm-version }}
+      # Version comes from the root package.json `packageManager` field.
+      uses: pnpm/action-setup@v4
+
     - name: Set up Node ${{ inputs.node-version }}
-      uses: actions/setup-node@v3
+      uses: actions/setup-node@v5
       with:
         node-version: ${{ inputs.node-version }}
-        cache: "pnpm"
+        cache: pnpm
+
     - name: Install dependencies
-      run: pnpm install
+      run: pnpm install --frozen-lockfile
       shell: bash
+
+    - name: Resolve Playwright version
+      if: inputs.playwright == 'true'
+      id: playwright-version
+      run: echo "version=$(pnpm --filter @repo/app-vite exec playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+      shell: bash
+
+    - name: Cache Playwright browsers
+      if: inputs.playwright == 'true'
+      id: playwright-cache
+      uses: actions/cache@v4
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+
     - name: Install Playwright browsers
-      run: pnpm playwright install --with-deps
+      # Only downloads when the cache missed; the cached copy still needs its
+      # system dependencies installed.
+      if: inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit != 'true'
+      run: pnpm --filter @repo/app-vite exec playwright install --with-deps chromium
+      shell: bash
+
+    - name: Install Playwright system dependencies
+      if: inputs.playwright == 'true' && steps.playwright-cache.outputs.cache-hit == 'true'
+      run: pnpm --filter @repo/app-vite exec playwright install-deps chromium
       shell: bash

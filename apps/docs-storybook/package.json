@@ -5,27 +5,27 @@
   "private": true,
   "scripts": {
     "dev": "storybook dev -p 6006",
-    "clean": "rm -rf .next .turbo dist",
-    "build": "storybook build --docs --disable-telemetry -o dist"
+    "build": "storybook build --docs --disable-telemetry -o dist",
+    "check-types": "tsc --noEmit",
+    "clean": "rm -rf dist .turbo storybook-static"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
+    "react": "catalog:",
+    "react-dom": "catalog:"
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@storybook/addon-actions": "^8.2.6",
-    "@storybook/addon-essentials": "^8.2.6",
-    "@storybook/addon-links": "^8.2.6",
-    "@storybook/react": "^8.2.6",
-    "@storybook/react-vite": "^8.2.6",
-    "@vitejs/plugin-react": "^4.2.1",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "eslint": "^8.57.0",
-    "storybook": "^8.2.6",
-    "vite": "^5.1.4"
+    "@repo/vite-config": "workspace:*",
+    "@storybook/addon-a11y": "^10.5.8",
+    "@storybook/addon-docs": "^10.5.8",
+    "@storybook/addon-links": "^10.5.8",
+    "@storybook/react-vite": "^10.5.8",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "@vitejs/plugin-react-swc": "catalog:",
+    "storybook": "^10.5.8",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

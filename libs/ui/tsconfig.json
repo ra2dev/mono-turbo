@@ -1,8 +1,9 @@
 {
   "extends": "@repo/typescript-config/react-library.json",
   "compilerOptions": {
-    "outDir": "./dist",
-    "types": [],
-    "jsx": "react-jsx"
-  }
+    "noEmit": true,
+    "types": ["vitest/globals"]
+  },
+  "include": ["src/**/*.ts", "src/**/*.tsx", "*.config.ts", "test/**/*.ts"],
+  "exclude": ["node_modules", "dist"]
 }

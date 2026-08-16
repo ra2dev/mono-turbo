@@ -2,3 +2,28 @@ packages:
   - 'apps/*'
   - 'libs/*'
   - 'configs/*'
+
+# Single source of truth for versions shared across workspaces.
+# Every package declares `"react": "catalog:"` instead of a range.
+catalog:
+  '@playwright/test': ^1.62.1
+  '@testing-library/jest-dom': ^7.0.1
+  '@testing-library/react': ^16.3.2
+  '@testing-library/user-event': ^14.6.4
+  '@types/node': ^26.2.0
+  '@types/react': ^19.2.18
+  '@types/react-dom': ^19.2.4
+  '@vitejs/plugin-react-swc': ^4.3.3
+  '@vitest/coverage-v8': ^4.1.10
+  jsdom: ^30.0.1
+  react: ^19.2.8
+  react-dom: ^19.2.8
+  typescript: ^7.0.2
+  vite: ^8.2.1
+  vitest: ^4.1.10
+
+allowBuilds:
+  '@biomejs/biome': true
+  '@swc/core': true
+  esbuild: true
+  sharp: true

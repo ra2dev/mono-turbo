@@ -3,6 +3,18 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
+  "files": [
+    "base.json",
+    "react-library.json",
+    "react-app.json",
+    "nextjs.json"
+  ],
+  "exports": {
+    "./base.json": "./base.json",
+    "./react-library.json": "./react-library.json",
+    "./react-app.json": "./react-app.json",
+    "./nextjs.json": "./nextjs.json"
+  },
   "publishConfig": {
     "access": "public"
   }

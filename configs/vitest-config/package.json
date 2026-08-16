@@ -1,0 +1,29 @@
+{
+  "name": "@repo/vitest-config",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "files": [
+    "vitest.config.ts",
+    "setup.ts"
+  ],
+  "exports": {
+    ".": "./vitest.config.ts",
+    "./setup": "./setup.ts"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "devDependencies": {
+    "@repo/typescript-config": "workspace:*",
+    "@vitejs/plugin-react-swc": "catalog:",
+    "jsdom": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  },
+  "dependencies": {
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:"
+  }
+}

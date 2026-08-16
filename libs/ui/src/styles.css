@@ -1,0 +1,12 @@
+/*
+ * Public stylesheet entry point.
+ *
+ * Consumers import `@repo/ui/styles.css`, which the `exports` map resolves to
+ * the built `dist/index.css` — the concatenated, scoped output of every
+ * `*.module.css` in this library.
+ *
+ * This source file is what that specifier resolves to when a consumer is
+ * aliased to `libs/ui/src` instead (see `@repo/vite-config`). In that mode each
+ * component's `*.module.css` is loaded by the bundler alongside the component
+ * itself, so there is deliberately nothing to declare here.
+ */

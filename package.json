@@ -4,25 +4,23 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
-    "lint": "turbo lint",
+    "lint": "biome check .",
+    "format": "biome check --write .",
+    "check-types": "turbo check-types",
+    "test": "turbo test",
+    "test:e2e": "turbo test:e2e",
     "clean": "turbo clean && rm -rf .turbo",
-    "test": "turbo test"
+    "changeset": "changeset",
+    "release": "turbo build --filter=@repo/ui && changeset publish"
   },
-  "dependencies": {
-    "@playwright/test": "^1.53.0",
-    "playwright": "^1.53.0",
-    "prettier": "^3.5.3",
-    "turbo": "^2.5.4",
-    "typescript": "^5.8.3"
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.8",
+    "@changesets/cli": "^3.0.0",
+    "turbo": "^2.10.10",
+    "typescript": "catalog:"
   },
-  "packageManager": "pnpm@8.15.6",
+  "packageManager": "pnpm@11.22.0",
   "engines": {
-    "node": ">=20"
-  },
-  "prettier": {
-    "trailingComma": "es5",
-    "tabWidth": 2,
-    "semi": false,
-    "singleQuote": true
+    "node": ">=24"
   }
 }

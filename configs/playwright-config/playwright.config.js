@@ -1,5 +1,8 @@
 const { defineConfig, devices } = require('@playwright/test')
 
+/**
+ * @param {{ basePath?: string, port: number }} options
+ */
 module.exports = ({ basePath, port }) => {
   const baseURL = `http://localhost:${port}${basePath || '/'}`
 
@@ -8,7 +11,9 @@ module.exports = ({ basePath, port }) => {
     testMatch: '**/*.e2e.{ts,tsx}',
     testDir: 'e2e',
     outputDir: 'e2e-results',
-    retries: 2,
+    // Retrying locally hides flakes from the person who introduced them.
+    retries: process.env.CI ? 2 : 0,
+    forbidOnly: !!process.env.CI,
 
     reporter: [
       ['list'],
@@ -17,7 +22,7 @@ module.exports = ({ basePath, port }) => {
 
     use: {
       baseURL,
-      screenshot: 'on',
+      screenshot: 'only-on-failure',
       video: 'on-first-retry',
       trace: 'on-first-retry',
     },
@@ -28,7 +33,10 @@ module.exports = ({ basePath, port }) => {
       reuseExistingServer: !process.env.CI,
     },
 
-    projects: [{ name: 'Mobile Chrome', use: devices['Pixel 5'] }],
+    projects: [
+      { name: 'Desktop Chrome', use: devices['Desktop Chrome'] },
+      { name: 'Mobile Chrome', use: devices['Pixel 5'] },
+    ],
   }
 
   return defineConfig(config)

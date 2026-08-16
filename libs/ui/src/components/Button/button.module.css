@@ -1,4 +1,24 @@
 .button {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 16px;
+}
+
+.button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.primary {
   background: green;
-  padding: 10px;
+  color: white;
+}
+
+.secondary {
+  background: transparent;
+  border-color: green;
+  color: green;
 }

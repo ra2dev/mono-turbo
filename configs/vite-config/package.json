@@ -4,20 +4,19 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "publishConfig": {
-    "access": "public"
-  },
   "files": [
     "vite.config.ts"
   ],
   "exports": {
-    ".": {
-      "import": "./vite.config.mjs"
-    }
+    ".": "./vite.config.ts"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "devDependencies": {
-    "@vitejs/plugin-react-swc": "^3.0.0",
-    "vite": "^4.3.2",
-    "@vitest/ui": "2.1.3"
+    "@repo/typescript-config": "workspace:*",
+    "@vitejs/plugin-react-swc": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:"
   }
 }

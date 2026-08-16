@@ -1,46 +1,38 @@
-import type { Meta, StoryObj } from '@storybook/react'
 import { Button } from '@repo/ui'
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { fn } from 'storybook/test'
 
 const meta = {
+  title: 'UI/Button',
   component: Button,
+  args: {
+    children: 'Hello',
+    htmlType: 'button',
+    variant: 'primary',
+    onClick: fn(),
+  },
   argTypes: {
     htmlType: {
       control: { type: 'radio' },
       options: ['button', 'submit', 'reset'],
+    },
+    variant: {
+      control: { type: 'radio' },
+      options: ['primary', 'secondary'],
     },
   },
 } satisfies Meta<typeof Button>
 
 export default meta
 
-type Story = StoryObj<typeof Button>
+type Story = StoryObj<typeof meta>
 
-/*
- *👇 Render functions are a framework specific feature to allow you control on how the component renders.
- * See https://storybook.js.org/docs/react/api/csf
- * to learn how to use render functions.
- */
-export const Primary: Story = {
-  render: (props) => (
-    <Button
-      onClick={(): void => {
-        // eslint-disable-next-line no-alert -- alert for demo
-        alert('Hello from Turborepo!')
-      }}
-      {...props}
-    >
-      Hello
-    </Button>
-  ),
-  name: 'Button',
-  args: {
-    children: 'Hello',
-    htmlType: 'button',
-    style: {
-      color: 'blue',
-      border: '1px solid gray',
-      padding: 10,
-      borderRadius: 10,
-    },
-  },
+export const Primary: Story = {}
+
+export const Secondary: Story = {
+  args: { variant: 'secondary', children: 'Cancel' },
+}
+
+export const Disabled: Story = {
+  args: { disabled: true },
 }

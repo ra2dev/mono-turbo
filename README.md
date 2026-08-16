@@ -1,70 +1,122 @@
-## Typescript Monorepo Starter
+# ts-monorepo-starter
 
-[![License](http://img.shields.io/:license-MIT-blue.svg)](https://raw.githubusercontent.com/Bessonov/monorepo-starter/master/LICENSE)
+A Turborepo + pnpm workspace template: **one shared React component library
+consumed by three apps built with three different toolchains**, plus a Storybook
+that documents it.
 
-A Turborepo + pnpm workspace template: one shared React component library consumed by
-four apps built with four different toolchains (Vite, Webpack, Next.js, Storybook).
-The point of the repo is the plumbing — shared configs, a CSS-modules-in-a-library
-build, per-app test runners — not the app features.
+The point of this repo is the plumbing — shared configs, a CSS-modules library
+build that is reproducible across machines, catalog-pinned versions, and a CI
+pipeline that actually runs everything. The app features are deliberately
+trivial.
 
-### Structure
+## Prerequisites
 
-```text
-/apps
-  /app-vite - Vite web app with Jest unit tests and Playwright e2e tests
-  /app-webpack - Webpack app
-  /docs-storybook - Storybook app
-  /app-next - Next.js app
-/libs
-  /ui - reusable components
-/configs
-  /eslint-config - Eslint configs
-  /typescript-config - Typescript configs
-  /vite-config - Shared Vite/Vitest config
-  /playwright-config - Playwright config
-```
+- **Node >= 24** (`.nvmrc` / `.node-version` pin 24)
+- **pnpm 11** — `corepack enable` picks it up from `packageManager`
 
-Workspace names: `@repo/app-vite`, `@repo/app-webpack`, `@repo/next-app`,
-`@repo/docs-storybook`, `@repo/ui`, `@repo/eslint-config`, `@repo/typescript-config`,
-`@repo/vite-config`, `@repo/playwright-config`.
-
-### Requirements
-
-Node >= 20 and pnpm 8 (`packageManager` is pinned to `pnpm@8.15.6`).
-
-### Commands
-
-All root scripts fan out through Turbo:
+## Quickstart
 
 ```bash
+corepack enable
 pnpm install
-pnpm dev      # run every app's dev server
-pnpm build
-pnpm lint
-pnpm test
-pnpm clean
+pnpm build      # builds @repo/ui first, then every app
+pnpm dev        # runs all apps at once
 ```
 
-Scoping to a single workspace:
+| App | URL |
+|---|---|
+| `@repo/app-vite` | http://localhost:5173 |
+| `@repo/app-rsbuild` | http://localhost:5174 |
+| `@repo/app-next` | http://localhost:3000 |
+| `@repo/docs-storybook` | http://localhost:6006 |
+
+Each one renders the same `Button`, `Card` and `Input` from `@repo/ui`.
+
+## Workspaces
+
+| Package | Path | What it is |
+|---|---|---|
+| `@repo/ui` | `libs/ui` | The shared component library. The only publishable package. |
+| `@repo/app-vite` | `apps/app-vite` | Vite app. Owns the Playwright e2e suite. |
+| `@repo/app-rsbuild` | `apps/app-rsbuild` | Rsbuild app. Consumes `@repo/ui` through its published `exports` map. |
+| `@repo/app-next` | `apps/app-next` | Next.js App Router app. |
+| `@repo/docs-storybook` | `apps/docs-storybook` | Storybook for `@repo/ui`. |
+| `@repo/typescript-config` | `configs/typescript-config` | `base` / `react-library` / `react-app` / `nextjs` tsconfig presets. |
+| `@repo/vite-config` | `configs/vite-config` | Shared Vite config. |
+| `@repo/vitest-config` | `configs/vitest-config` | Shared Vitest config + Testing Library setup. |
+| `@repo/playwright-config` | `configs/playwright-config` | Playwright config factory. |
+
+## Commands
+
+All root scripts fan out through Turbo, except `lint` / `format`, which Biome
+runs across the whole repo in one pass.
 
 ```bash
-pnpm --filter @repo/app-vite dev    # run a single workspace script
-turbo build --filter=@repo/ui       # run through turbo (respects ^build deps)
+pnpm build          # turbo build
+pnpm dev            # turbo dev (persistent)
+pnpm test           # turbo test — Vitest in every package
+pnpm test:e2e       # turbo test:e2e — Playwright
+pnpm check-types    # turbo check-types — tsc --noEmit per package
+pnpm lint           # biome check .
+pnpm format         # biome check --write .
+pnpm clean          # turbo clean && rm -rf .turbo
 ```
 
-### Tests
+Scoping to one workspace:
 
-There is no single test runner — each package picks its own:
+```bash
+pnpm --filter @repo/app-vite dev
+turbo build --filter=@repo/ui        # respects ^build dependencies
+```
 
-- `libs/ui` → Vitest: `pnpm --filter @repo/ui test`
-- `apps/app-vite` unit → Jest (SWC transform, jsdom): `pnpm --filter @repo/app-vite test`
-- `apps/app-vite` e2e → Playwright: `pnpm --filter @repo/app-vite test:e2e`
-  (Playwright starts the dev server itself)
+Single test file / single case:
 
-`@repo/app-webpack` and `@repo/next-app` currently have no tests.
+```bash
+pnpm --filter @repo/ui exec vitest run src/components/Button/button.spec.tsx
+pnpm --filter @repo/ui exec vitest run -t 'defaults to type'
+```
 
-Other examples:
+## Releasing
 
-- Typescript monorepo - https://github.com/NiGhTTraX/ts-monorepo
-- Example: https://github.com/aiherrera/turborepo-template
-- example https://github.com/Markkos89/turbo-monorepo-template
+`@repo/ui` is versioned with [Changesets](https://github.com/changesets/changesets);
+every app is `private` and listed under `ignore`.
+
+```bash
+pnpm changeset        # describe your change
+```
+
+On `master`, CI opens a "Version Packages" PR. Merging it publishes.
+
+## Why this structure
+
+**Versions live in one place.** `pnpm-workspace.yaml` declares a `catalog:`, and
+every workspace writes `"react": "catalog:"` instead of a range. It is not
+possible for two packages to drift onto different majors of React, Vite or
+Vitest.
+
+**The library is a real package.** `@repo/ui` has an `exports` map with proper
+`import` / `require` / `types` conditions, ships its stylesheet as
+`@repo/ui/styles.css`, and lists React under `peerDependencies` so consumers
+never double-bundle it. `app-rsbuild` and `app-next` consume it exactly the way
+an external package would — which is what makes the `exports` map load-bearing
+rather than decorative.
+
+**The CSS-modules build is reproducible.** `libs/ui/tsdown.config.ts` hashes
+scoped class names from each file's *package-relative* path. Hashing the
+absolute path — the default in both Lightning CSS and the esbuild plugin this
+replaced — makes class names differ between your machine and CI. You can verify
+it: build the library, copy the repo somewhere else, build again, and diff
+`dist/style.css`.
+
+**Dev doesn't wait on builds.** `@repo/vite-config` and `@repo/vitest-config`
+alias `@repo/ui` to `libs/ui/src`, so HMR and tests hit library source directly.
+The built `dist` is what the non-Vite consumers and any published release use.
+
+**One linter, one formatter.** Biome replaces ESLint + Prettier + their plugin
+trees. Because Biome has no type-aware rules, a separate `check-types` task runs
+`tsc --noEmit` per package — that is what catches the class of bug ESLint's
+`parserOptions.project` was there for.
+
+## License
+
+[MIT](./LICENSE)

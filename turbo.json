@@ -1,23 +1,35 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "stream",
+  "globalDependencies": [
+    "**/.env.*local",
+    "biome.json",
+    "pnpm-workspace.yaml",
+    "configs/typescript-config/*.json"
+  ],
+  "globalEnv": ["CI", "NODE_ENV"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", "public/**"]
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
+      "env": ["NEXT_PUBLIC_*", "ANALYZE"]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
+    "check-types": {
+      "dependsOn": ["^build"],
+      "outputs": []
     },
     "test": {
-      "dependsOn": ["^test"]
+      "dependsOn": ["^build"],
+      "outputs": []
     },
-    "e2e:test": {
-      "dependsOn": ["^build"]
+    "test:e2e": {
+      "dependsOn": ["^build"],
+      "outputs": ["e2e-report/**"],
+      "env": ["CI"]
     },
     "clean": {
-      "dependsOn": ["^clean"]
+      "cache": false
     },
     "dev": {
       "cache": false,

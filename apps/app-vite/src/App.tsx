@@ -1,7 +1,22 @@
+import { Button, Card, Input } from '@repo/ui'
+import { useState } from 'react'
+
 export default function App() {
+  const [name, setName] = useState('')
+
   return (
-    <div>
-      <h4>Hello World</h4>
-    </div>
+    <main>
+      <h1>Vite app</h1>
+      <Card title="Shared library">
+        <p>Rendered with components from @repo/ui.</p>
+        <Input
+          label="Your name"
+          onChange={(event) => setName(event.target.value)}
+          value={name}
+        />
+        <p data-testid="greeting">{name ? `Hello ${name}` : 'Hello World'}</p>
+        <Button onClick={() => setName('')}>Reset</Button>
+      </Card>
+    </main>
   )
 }
