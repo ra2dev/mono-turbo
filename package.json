@@ -9,15 +9,15 @@
     "test": "turbo test"
   },
   "dependencies": {
-    "@playwright/test": "^1.48.2",
-    "playwright": "^1.48.2",
-    "prettier": "^3.2.5",
-    "turbo": "^2.2.3",
-    "typescript": "^5.4.5"
+    "@playwright/test": "^1.53.0",
+    "playwright": "^1.53.0",
+    "prettier": "^3.5.3",
+    "turbo": "^2.5.4",
+    "typescript": "^5.8.3"
   },
   "packageManager": "pnpm@8.15.6",
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "prettier": {
     "trailingComma": "es5",
