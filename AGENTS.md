@@ -70,10 +70,11 @@ Consumed as workspace packages rather than copied per app:
 
 - `@repo/typescript-config` — `base.json` (strict, `Bundler` resolution,
   `verbatimModuleSyntax`, `noUncheckedIndexedAccess`), plus `react-library.json`,
-  `react-app.json` (adds `noEmit`) and `nextjs.json`.
-- `@repo/vite-config` — a `defineConfig` object apps merge into their own. Aliases
-  `@repo/ui` → `libs/ui/src`.
-- `@repo/vitest-config` — jsdom + React SWC + the same `@repo/ui` source alias,
+  `react-app.json` (adds `noEmit`) and `nextjs.json`. `base.json` also holds the
+  **workspace `paths`** — see *Module resolution* below.
+- `@repo/vite-config` — a `defineConfig` object apps merge into their own. No
+  aliases of its own; `vite-tsconfig-paths` reads the consumer's tsconfig.
+- `@repo/vitest-config` — jsdom + React SWC + `vite-tsconfig-paths`,
   and `setup.ts`, which registers jest-dom matchers *and* an explicit Testing
   Library `cleanup()`. The cleanup is required because Vitest runs with
   `globals: false`, so RTL does not auto-register it; without it renders leak
@@ -96,10 +97,8 @@ switches to `transformer: 'postcss'` to pass a function. Do not remove this —
 absolute-path hashing makes class names differ between machines and CI. Verify
 with a build from a copy of the repo at another path.
 
-`src/global.d.ts` supplies the `*.module.css` type declaration. Consumers reach
-the library two ways: Vite/Vitest packages alias to `libs/ui/src` (no build step
-during dev), while `app-rsbuild`, `app-next` and Storybook go through the real
-`exports` map and therefore need `^build`.
+`src/global.d.ts` supplies the `*.module.css` type declaration. Every consumer
+resolves `@repo/ui` to the library *source* — see *Module resolution* below.
 
 Because `@repo/ui/styles.css` has no TypeScript declaration of its own, each
 consumer needs an ambient `*.css` module declaration — `vite/client`,
@@ -108,9 +107,41 @@ also carry a one-line `test/matchers.d.ts` importing
 `@testing-library/jest-dom/vitest`, because the runtime setup file lives outside
 their tsconfig program.
 
+### Module resolution
+
+**`tsconfig` `paths` are the single source of truth.** `@repo/ui` and
+`@repo/ui/styles.css` map to `libs/ui/src` in
+`configs/typescript-config/base.json`, so `tsc` and every bundler agree on which
+files they load and no toolchain carries its own alias table. Relative `paths`
+in an extended config resolve against the file that *declares* them — i.e.
+`configs/typescript-config/` — which lands on the right place for every
+workspace because `pnpm-workspace.yaml` only globs depth-2 directories
+(`apps/*`, `libs/*`, `configs/*`).
+
+How each toolchain reads them:
+
+| toolchain | mechanism |
+| --- | --- |
+| `tsc` | native |
+| Next.js | native, follows `extends` |
+| Vite / Vitest / Storybook | `vite-tsconfig-paths` plugin |
+| Rsbuild | native, but **does not follow `extends`** |
+
+`apps/app-rsbuild/tsconfig.json` therefore **re-declares the same two `paths`
+locally**. This is the one intentional duplication; keep it in sync with
+`base.json`. (`baseUrl` would make Rsbuild pick up the inherited ones, but
+TypeScript 7 removed the option.)
+
+To verify the wiring end to end, delete `libs/ui/dist` and run each app's
+`build` and `test` directly (bypassing turbo, so `^build` cannot restore it).
+Everything must still pass; anything that fails was resolving through the
+`exports` map instead.
+
 ### Turbo pipeline
 
-`build`, `check-types`, `test` and `test:e2e` all `dependsOn: ["^build"]`.
+`build`, `check-types`, `test` and `test:e2e` all `dependsOn: ["^build"]`. No
+consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
+the publishable artifact is built and exercised on every run.
 `build.outputs` covers `dist/**` and `.next/**` (minus `.next/cache`). `dev` is
 `cache: false` + `persistent`. `lint`/`format` are deliberately *not* turbo
 tasks.

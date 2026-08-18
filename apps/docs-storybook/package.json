@@ -26,6 +26,7 @@
     "@vitejs/plugin-react-swc": "catalog:",
     "storybook": "^10.5.8",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:"
   }
 }

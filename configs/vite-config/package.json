@@ -17,6 +17,7 @@
     "@repo/typescript-config": "workspace:*",
     "@vitejs/plugin-react-swc": "catalog:",
     "typescript": "catalog:",
-    "vite": "catalog:"
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:"
   }
 }

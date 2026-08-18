@@ -20,6 +20,7 @@
     "@vitejs/plugin-react-swc": "catalog:",
     "jsdom": "catalog:",
     "typescript": "catalog:",
+    "vite-tsconfig-paths": "catalog:",
     "vitest": "catalog:"
   },
   "dependencies": {

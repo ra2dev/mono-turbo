@@ -1,10 +1,5 @@
 {
   "extends": "@repo/typescript-config/react-app.json",
-  "compilerOptions": {
-    "paths": {
-      "@repo/ui": ["../../libs/ui/src"]
-    }
-  },
   "include": [
     "src/**/*.ts",
     "src/**/*.tsx",

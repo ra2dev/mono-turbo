@@ -7,9 +7,6 @@
     "declaration": false,
     "declarationMap": false,
     "jsx": "preserve",
-    "noEmit": true,
-    "paths": {
-      "@/*": ["./*"]
-    }
+    "noEmit": true
   }
 }

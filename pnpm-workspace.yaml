@@ -20,6 +20,7 @@ catalog:
   react-dom: ^19.2.8
   typescript: ^7.0.2
   vite: ^8.2.1
+  vite-tsconfig-paths: ^6.1.1
   vitest: ^4.1.10
 
 allowBuilds:

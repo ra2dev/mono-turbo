@@ -1,7 +1,9 @@
 import type { StorybookConfig } from '@storybook/react-vite'
+import tsconfigPaths from 'vite-tsconfig-paths'
 
-// No `viteFinal`: `@repo/ui` resolves through the workspace, and the old alias
-// here targeted a bare `ui` specifier that no story ever imported.
+// `@repo/ui` resolves through the `paths` in this package's tsconfig (inherited
+// from `@repo/typescript-config/base.json`), so stories render the library
+// source rather than a stale `dist`.
 const config: StorybookConfig = {
   stories: ['../stories/**/*.stories.tsx', '../stories/**/*.mdx'],
   addons: [
@@ -12,6 +14,10 @@ const config: StorybookConfig = {
   framework: {
     name: '@storybook/react-vite',
     options: {},
+  },
+  viteFinal: (config) => {
+    config.plugins = [...(config.plugins ?? []), tsconfigPaths()]
+    return config
   },
 }
 

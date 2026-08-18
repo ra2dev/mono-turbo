@@ -11,6 +11,10 @@
     "moduleDetection": "force",
     "moduleResolution": "Bundler",
     "noUncheckedIndexedAccess": true,
+    "paths": {
+      "@repo/ui": ["../../libs/ui/src"],
+      "@repo/ui/styles.css": ["../../libs/ui/src/styles.css"]
+    },
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "strict": true,
