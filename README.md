@@ -36,26 +36,24 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 | `@repo/ui` | `libs/ui` | The shared component library. The only publishable package. |
 | `@repo/app-vite` | `apps/app-vite` | Vite app. Owns the Playwright e2e suite. |
 | `@repo/docs-storybook` | `apps/docs-storybook` | Storybook for `@repo/ui`. |
-| `@repo/mf-host` | `apps/mf-host` | Phase 2 spike: React Router framework-mode SSR host that loads chat as a Module Federation remote. See [plans/module-federation.md](plans/module-federation.md). |
-| `@repo/mf-chat` | `apps/mf-chat` | Phase 2 spike: the chat remote (static files only). |
+| `@repo/shell` | `libs/shell` | Document, navigation and home page of the shell app. |
+| `@repo/mod-chat` | `modules/chat` | The chat module: a plain package exporting `{ App, loader }`. |
+| `@repo/app-shell` | `apps/app-shell` | The shell plus its modules as one static SPA (React Router with `ssr: false`). |
 | `@repo/typescript-config` | `configs/typescript-config` | `base` / `react-library` / `react-app` tsconfig presets. |
 | `@repo/vite-config` | `configs/vite-config` | Shared Vite config. |
 | `@repo/vitest-config` | `configs/vitest-config` | Shared Vitest config + Testing Library setup. |
 | `@repo/playwright-config` | `configs/playwright-config` | Playwright config factory. |
 
-## Module Federation spike
-
-`mf-host` and `mf-chat` are separate servers, so run both from production
-builds:
+## Shell app
 
 ```bash
-pnpm --filter @repo/mf-chat build && pnpm --filter @repo/mf-chat start   # :4174
-pnpm --filter @repo/mf-host build && pnpm --filter @repo/mf-host start   # :4173
+pnpm --filter @repo/app-shell dev                      # :4200, hot reload
+pnpm --filter @repo/app-shell build && pnpm --filter @repo/app-shell start   # :4200, static build
+pnpm --filter @repo/app-shell test:e2e
 ```
 
-Open http://localhost:4173/chat. `pnpm --filter @repo/mf-host test:e2e` runs the
-eight spike checks, and `pnpm --filter @repo/mf-host perf` the federated vs
-non-federated comparison. Results: [plans/module-federation.md](plans/module-federation.md).
+The build is `apps/app-shell/build/client`: deploy it to any static host with
+`index.html` as the fallback for every path.
 
 ## Commands
 

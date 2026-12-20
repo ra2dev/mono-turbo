@@ -9,8 +9,9 @@
   "updateInternalDependencies": "patch",
   "ignore": [
     "@repo/app-vite",
+    "@repo/app-shell",
     "@repo/docs-storybook",
-    "@repo/mf-host",
-    "@repo/mf-chat"
+    "@repo/mod-chat",
+    "@repo/shell"
   ]
 }

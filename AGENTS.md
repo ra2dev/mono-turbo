@@ -6,11 +6,11 @@ this file, so Claude Code picks it up too.
 ## Overview
 
 `ts-monorepo-starter` — a Turborepo + pnpm workspace template demonstrating one
-shared React component library (`libs/ui`) consumed by a Vite app plus a
-Storybook. The point of the repo is the plumbing (shared configs, a reproducible
-CSS-modules library build, catalog-pinned versions, CI that runs everything),
-not the app features. Vite is the only app toolchain; see
-`plans/module-federation.md` for where that is heading.
+shared React component library (`libs/ui`) consumed by a Vite app, a shell app
+that composes feature modules, and a Storybook. The point of the repo is the
+plumbing (shared configs, a reproducible CSS-modules library build,
+catalog-pinned versions, CI that runs everything), not the app features. Vite
+is the only app toolchain.
 
 ## Commands
 
@@ -34,14 +34,14 @@ turbo build --filter=@repo/ui           # respects ^build deps
 ```
 
 Workspace names: `@repo/app-vite`, `@repo/docs-storybook`, `@repo/ui`,
-`@repo/mf-host` and `@repo/mf-chat` (the Module Federation spike, see
-`plans/module-federation.md`), plus
+`@repo/shell`, `@repo/mod-chat` and `@repo/app-shell` (see *Shell and
+modules* below), plus
 `@repo/typescript-config`, `@repo/vite-config`, `@repo/vitest-config`,
 `@repo/playwright-config`.
 
 ### Tests
 
-**Vitest everywhere.** `libs/ui` and `app-vite` each run `vitest run` against
+**Vitest everywhere.** `libs/ui`, `modules/chat` and `app-vite` each run `vitest run` against
 jsdom.
 
 ```bash
@@ -57,13 +57,8 @@ works from the root.
 
 `@repo/docs-storybook` has no tests; its stories are the check.
 
-`@repo/mf-host`'s e2e tests run against **production builds** with the host and
-the chat remote as separate servers (the tests serve `apps/mf-chat/dist`
-themselves on :4174 and start extra host servers on :4183–:4191). They
-rebuild the remote and edit one chat source file temporarily, so they must run
-serially, and `apps/mf-host/turbo.json` makes `test:e2e` depend on the chat
-build, which the host does not import. Ports :4173–:4191 and :5173 must be
-free.
+`@repo/app-shell` has Playwright e2e only, against its production build on :4200
+(`vite preview` serves `build/client` with the SPA fallback).
 
 ## Architecture
 
@@ -115,16 +110,33 @@ also carry a one-line `test/matchers.d.ts` importing
 `@testing-library/jest-dom/vitest`, because the runtime setup file lives outside
 their tsconfig program.
 
+### Shell and modules
+
+- `libs/shell` (`@repo/shell`): the document, navigation and home page.
+- `modules/<name>` (`@repo/mod-<name>`): a feature as a plain package whose
+  `src/index.ts` exports `{ App, loader }` and its types. A module knows
+  nothing about the app that mounts it.
+- `apps/app-shell`: the shell plus every module, imported as source. React
+  Router framework mode with `ssr: false`, so the build is static files
+  (`build/client`) for any CDN, with `index.html` as the fallback for every
+  path. A module's `loader` runs in the browser, from the route's
+  `clientLoader`, so it may call public APIs only.
+
+`root.tsx` and the home route re-export `@repo/shell`; each module gets one
+route file in `app/routes/`. The shell and the modules resolve through
+`tsconfig` `paths` like `@repo/ui` (see below). Each package that imports
+`@repo/ui` source needs `vite/client` types for its CSS modules.
+
 ### Module resolution
 
-**`tsconfig` `paths` are the single source of truth.** `@repo/ui` and
-`@repo/ui/styles.css` map to `libs/ui/src` in
+**`tsconfig` `paths` are the single source of truth.** `@repo/ui`,
+`@repo/ui/styles.css`, `@repo/shell` and `@repo/mod-*` map to their `src` in
 `configs/typescript-config/base.json`, so `tsc` and every bundler agree on which
 files they load and no toolchain carries its own alias table. Relative `paths`
 in an extended config resolve against the file that *declares* them — i.e.
 `configs/typescript-config/` — which lands on the right place for every
 workspace because `pnpm-workspace.yaml` only globs depth-2 directories
-(`apps/*`, `libs/*`, `configs/*`).
+(`apps/*`, `libs/*`, `modules/*`, `configs/*`).
 
 How each toolchain reads them:
 

@@ -1,17 +1,15 @@
 packages:
   - 'apps/*'
   - 'libs/*'
+  - 'modules/*'
   - 'configs/*'
 
 # Single source of truth for versions shared across workspaces.
 # Every package declares `"react": "catalog:"` instead of a range.
 catalog:
-  '@module-federation/runtime': ^2.9.7
-  '@module-federation/vite': ^1.26.1
   '@playwright/test': ^1.62.1
   '@react-router/dev': ^8.5.5
   '@react-router/node': ^8.5.5
-  '@react-router/serve': ^8.5.5
   '@testing-library/jest-dom': ^7.0.1
   '@testing-library/react': ^16.3.2
   '@testing-library/user-event': ^14.6.4

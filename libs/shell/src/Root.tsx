@@ -8,6 +8,8 @@ import {
   ScrollRestoration,
 } from 'react-router'
 
+// The document and navigation. The app re-exports these from its `root.tsx`,
+// because React Router finds them there.
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
@@ -30,6 +32,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function App() {
+export function Root() {
   return <Outlet />
 }

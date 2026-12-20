@@ -3,9 +3,8 @@
 > **Status: DRAFT — nothing here is implemented yet.**
 >
 > **Update 2026-12-20:** `app-rsbuild` and `app-next` were removed
-> ([module-federation.md](./module-federation.md), phase 1); Vite is the only
-> app toolchain. Text below that mentions three toolchains, Rsbuild or Next is
-> kept as written; the main places carry a *Note*, and the rest (`app-next` /
+> (an earlier change); Vite is the only app toolchain. Text below that mentions
+> three toolchains, Rsbuild or Next is kept as written; the main places carry a *Note*, and the rest (`app-next` /
 > `app-rsbuild` details in T2, T6–T9) should be read as historical. D5 is
 > `ADOPT`.
 >
@@ -157,10 +156,6 @@ Whichever we pick, it must be wired into CI or it will rot.
 ### D5 — Router for `app-vite`
 
 `ADOPT` · **React Router (declarative, `createBrowserRouter`).**
-
-*Note: [module-federation.md](./module-federation.md) requires React Router in
-framework mode (SSR) for the host app. Whether `app-vite` itself gets a router
-is that plan's open decision M2.*
 
 There is currently *no router in any app* — `app-vite` renders a single
 `App.tsx`. Routing is a hard prerequisite for route-level code splitting,

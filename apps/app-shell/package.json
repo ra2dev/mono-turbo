@@ -1,25 +1,20 @@
 {
-  "name": "@repo/mf-host",
+  "name": "@repo/app-shell",
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "dev": "react-router dev --port 4173",
+    "dev": "react-router dev --port 4200",
     "build": "react-router build",
-    "start": "PORT=4173 react-router-serve ./build/server/index.js",
+    "start": "vite preview --outDir build/client --port 4200",
     "check-types": "react-router typegen && tsc --noEmit",
     "clean": "rm -rf build .react-router .turbo e2e-report e2e-results",
-    "test:e2e": "playwright test",
-    "perf": "node perf/run.ts"
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@module-federation/runtime": "catalog:",
-    "@module-federation/vite": "catalog:",
-    "@react-router/node": "catalog:",
-    "@react-router/serve": "catalog:",
-    "@repo/ui": "workspace:*",
-    "isbot": "catalog:",
+    "@repo/mod-chat": "workspace:*",
+    "@repo/shell": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:",
     "react-router": "catalog:"
@@ -27,11 +22,13 @@
   "devDependencies": {
     "@playwright/test": "catalog:",
     "@react-router/dev": "catalog:",
+    "@react-router/node": "catalog:",
     "@repo/playwright-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "isbot": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-tsconfig-paths": "catalog:"
