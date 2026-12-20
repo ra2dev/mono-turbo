@@ -23,10 +23,10 @@ pnpm build      # builds @repo/ui first, then every app
 pnpm dev        # runs all apps at once
 ```
 
-| App | URL |
-|---|---|
+| App | URL                   |
+|---|-----------------------|
 | `@repo/app-vite` | http://localhost:5173 |
-| `@repo/app-rsbuild` | http://localhost:5174 |
+| `@repo/app-rsbuild` | http://localhost:5175 |
 | `@repo/app-next` | http://localhost:3000 |
 | `@repo/docs-storybook` | http://localhost:6006 |
 
