@@ -1,6 +1,14 @@
 # Plan: adopt bulletproof-react architecture in `ts-monorepo-starter`
 
 > **Status: DRAFT — nothing here is implemented yet.**
+>
+> **Update 2026-12-20:** `app-rsbuild` and `app-next` were removed
+> ([module-federation.md](./module-federation.md), phase 1); Vite is the only
+> app toolchain. Text below that mentions three toolchains, Rsbuild or Next is
+> kept as written; the main places carry a *Note*, and the rest (`app-next` /
+> `app-rsbuild` details in T2, T6–T9) should be read as historical. D5 is
+> `ADOPT`.
+>
 > This document is a working surface. Every topic below is a separate,
 > independently droppable unit. Before implementation we walk the list and set
 > each topic's `Decision:` line to one of:
@@ -23,7 +31,7 @@
 [bulletproof-react](https://github.com/alan2207/bulletproof-react) is an
 opinionated guide to structuring a **single React application**. This repo is a
 **monorepo toolchain template**: three apps on three bundlers (Vite, Rsbuild,
-Next), one shared component library, shared configs, catalog-pinned versions,
+Next — *now Vite only, see the note at the top*), one shared component library, shared configs, catalog-pinned versions,
 CI. See `AGENTS.md` for the current architecture.
 
 An audit against bulletproof-react found the split cleanly along one line:
@@ -73,6 +81,8 @@ All links point at `alan2207/bulletproof-react` on `master`.
 4. **Three toolchains, one architecture.** Where Next's App Router forces a
    different idiom than Vite/Rsbuild (routing, error boundaries, middleware),
    that divergence is *content* — document it side by side rather than hiding it.
+   *Note: no longer applies. `app-next` and `app-rsbuild` are removed, so there
+   is only one toolchain and nothing to compare side by side.*
 5. **Nothing gets slower.** `pnpm build`, `check-types`, `test` must stay green
    and the Turbo graph must stay correct.
 
@@ -89,6 +99,9 @@ All links point at `alan2207/bulletproof-react` on `master`.
 These block or reshape multiple topics. Resolve them first.
 
 ### D1 — Which app is the reference implementation?
+
+*Note: moot. `app-vite` is the only app, so it is the reference; the
+recommendation below is kept for the record.*
 
 `OPEN` · **Recommendation: `app-vite` is the full reference; `app-next` gets a
 parallel implementation of the parts that differ; `app-rsbuild` stays minimal.**
@@ -143,9 +156,13 @@ Whichever we pick, it must be wired into CI or it will rot.
 
 ### D5 — Router for `app-vite`
 
-`OPEN` · **Recommendation: React Router (declarative, `createBrowserRouter`).**
+`ADOPT` · **React Router (declarative, `createBrowserRouter`).**
 
-There is currently *no router in any non-Next app* — `app-vite` renders a single
+*Note: [module-federation.md](./module-federation.md) requires React Router in
+framework mode (SSR) for the host app. Whether `app-vite` itself gets a router
+is that plan's open decision M2.*
+
+There is currently *no router in any app* — `app-vite` renders a single
 `App.tsx`. Routing is a hard prerequisite for route-level code splitting,
 protected routes, and route-level error boundaries, so it can't be skipped.
 React Router matches bulletproof-react's own choice. TanStack Router is the
@@ -214,7 +231,8 @@ Two rules that carry most of the value:
 
 **For `app-next`:** `src/features/` and `src/lib/` are identical; `src/app/`
 is replaced by Next's `app/` router directory, which stays thin — route files
-import feature components and do nothing else.
+import feature components and do nothing else. *Note: `app-next` is removed;
+ignore.*
 
 **Files touched.** New tree under `apps/app-vite/src/`; `apps/app-next/`
 restructured to `src/` + `app/`; tsconfig `paths` gains `"@/*": ["./src/*"]`
@@ -401,7 +419,8 @@ demonstrating both sides of.
 `console.error`s, with a comment showing where `Sentry.captureException` would
 go. No vendor SDK — the point is the seam, not the service.
 
-**Next.js divergence — deliberately kept visible.** App Router has file
+**Next.js divergence — deliberately kept visible.** *Note: `app-next` is
+removed, so there is no comparison to show; kept for reference.* App Router has file
 conventions that replace explicit boundaries: `app/error.tsx` (per-segment,
 client component, receives `reset()`), `app/global-error.tsx` (catches errors in
 the root layout itself and must render its own `<html>`/`<body>`),
@@ -501,7 +520,7 @@ comment at the top of the authorization module and in the README section.
 **Open questions.**
 - Mock auth via MSW only, or wire a real provider as an optional branch?
 - Does auth live in `libs/auth` from day one? (Immediately shared if D1 says
-  `app-next` also implements it — see D3.)
+  `app-next` also implements it — see D3. *Note: `app-next` is removed.*)
 - Do we demo refresh-token rotation, or is that past the point of usefulness for
   a template?
 
@@ -543,7 +562,8 @@ sprinkling `lazy()` decoratively; splitting something small makes things
 *slower* by adding a request.
 
 **(c) Measurement, per toolchain** — the highest-value item, because it's the
-part that is genuinely repo-specific:
+part that is genuinely repo-specific. *Note: only the `app-vite` row applies
+now.*
 
 | App | Tool |
 | --- | --- |
@@ -658,7 +678,8 @@ preview environments.
   ([T7](#t7--security-auth-and-authorization)), size budget
   ([T8](#t8--performance-and-code-splitting)) — each only if its topic is adopted.
 - A documented (not necessarily wired) deploy path per app, since all three
-  differ: static output for Vite/Rsbuild, Node/serverless for Next.
+  differ: static output for Vite/Rsbuild, Node/serverless for Next. *Note: only
+  the Vite path remains.*
 - **`README.md` and `AGENTS.md` both need updating** — `AGENTS.md` currently
   describes a repo with no application architecture, and will be actively
   misleading the moment [T1](#t1--feature-based-project-structure) lands.

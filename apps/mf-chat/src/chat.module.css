@@ -1,0 +1,74 @@
+.chat {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: 220px minmax(0, 1fr);
+}
+
+@media (max-width: 640px) {
+  .chat {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  border-radius: 6px;
+  color: inherit;
+  display: block;
+  padding: 8px 10px;
+  text-decoration: none;
+}
+
+.item[aria-current="page"] {
+  background: #e6f2e6;
+  font-weight: 600;
+}
+
+.title {
+  font-size: 1.125rem;
+  margin: 0 0 12px;
+}
+
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+
+.message {
+  border-radius: 8px;
+  max-width: 80%;
+  padding: 8px 12px;
+}
+
+.user {
+  align-self: flex-end;
+  background: #e6f2e6;
+}
+
+.assistant {
+  align-self: flex-start;
+  background: #f1f1f1;
+}
+
+.composer {
+  align-items: end;
+  display: flex;
+  gap: 8px;
+}
+
+.composer > :first-child {
+  flex: 1;
+  min-width: 0;
+}

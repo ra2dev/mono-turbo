@@ -6,10 +6,11 @@ this file, so Claude Code picks it up too.
 ## Overview
 
 `ts-monorepo-starter` — a Turborepo + pnpm workspace template demonstrating one
-shared React component library (`libs/ui`) consumed by three apps built with
-three different toolchains (Vite, Rsbuild, Next.js) plus a Storybook. The point
-of the repo is the plumbing (shared configs, a reproducible CSS-modules library
-build, catalog-pinned versions, CI that runs everything), not the app features.
+shared React component library (`libs/ui`) consumed by a Vite app plus a
+Storybook. The point of the repo is the plumbing (shared configs, a reproducible
+CSS-modules library build, catalog-pinned versions, CI that runs everything),
+not the app features. Vite is the only app toolchain; see
+`plans/module-federation.md` for where that is heading.
 
 ## Commands
 
@@ -32,14 +33,16 @@ pnpm --filter @repo/app-vite dev
 turbo build --filter=@repo/ui           # respects ^build deps
 ```
 
-Workspace names: `@repo/app-vite`, `@repo/app-rsbuild`, `@repo/app-next`,
-`@repo/docs-storybook`, `@repo/ui`, plus `@repo/typescript-config`,
-`@repo/vite-config`, `@repo/vitest-config`, `@repo/playwright-config`.
+Workspace names: `@repo/app-vite`, `@repo/docs-storybook`, `@repo/ui`,
+`@repo/mf-host` and `@repo/mf-chat` (the Module Federation spike, see
+`plans/module-federation.md`), plus
+`@repo/typescript-config`, `@repo/vite-config`, `@repo/vitest-config`,
+`@repo/playwright-config`.
 
 ### Tests
 
-**Vitest everywhere.** `libs/ui`, `app-vite`, `app-rsbuild` and `app-next` each
-run `vitest run` against jsdom.
+**Vitest everywhere.** `libs/ui` and `app-vite` each run `vitest run` against
+jsdom.
 
 ```bash
 pnpm test                                    # all packages, via turbo
@@ -53,6 +56,14 @@ E2E is Playwright, owned by `app-vite` (`e2e/**/*.e2e.{ts,tsx}`, Desktop Chrome
 works from the root.
 
 `@repo/docs-storybook` has no tests; its stories are the check.
+
+`@repo/mf-host`'s e2e tests run against **production builds** with the host and
+the chat remote as separate servers (the tests serve `apps/mf-chat/dist`
+themselves on :4174 and start extra host servers on :4183–:4191). They
+rebuild the remote and edit one chat source file temporarily, so they must run
+serially, and `apps/mf-host/turbo.json` makes `test:e2e` depend on the chat
+build, which the host does not import. Ports :4173–:4191 and :5173 must be
+free.
 
 ## Architecture
 
@@ -69,8 +80,8 @@ than pinning a range in the package.
 Consumed as workspace packages rather than copied per app:
 
 - `@repo/typescript-config` — `base.json` (strict, `Bundler` resolution,
-  `verbatimModuleSyntax`, `noUncheckedIndexedAccess`), plus `react-library.json`,
-  `react-app.json` (adds `noEmit`) and `nextjs.json`. `base.json` also holds the
+  `verbatimModuleSyntax`, `noUncheckedIndexedAccess`), plus `react-library.json`
+  and `react-app.json` (adds `noEmit`). `base.json` also holds the
   **workspace `paths`** — see *Module resolution* below.
 - `@repo/vite-config` — a `defineConfig` object apps merge into their own. No
   aliases of its own; `vite-tsconfig-paths` reads the consumer's tsconfig.
@@ -80,9 +91,6 @@ Consumed as workspace packages rather than copied per app:
   `globals: false`, so RTL does not auto-register it; without it renders leak
   between tests.
 - `@repo/playwright-config` — a factory `({ basePath, port }) => config`.
-
-Separate from `vite-config` because `app-next` and `app-rsbuild` run Vitest
-without using Vite to build.
 
 ### `libs/ui`
 
@@ -101,8 +109,8 @@ with a build from a copy of the repo at another path.
 resolves `@repo/ui` to the library *source* — see *Module resolution* below.
 
 Because `@repo/ui/styles.css` has no TypeScript declaration of its own, each
-consumer needs an ambient `*.css` module declaration — `vite/client`,
-`@rsbuild/core/types` or `next-env.d.ts` supplies it. Packages that run Vitest
+consumer needs an ambient `*.css` module declaration — `vite/client` supplies
+it. Packages that run Vitest
 also carry a one-line `test/matchers.d.ts` importing
 `@testing-library/jest-dom/vitest`, because the runtime setup file lives outside
 their tsconfig program.
@@ -123,14 +131,7 @@ How each toolchain reads them:
 | toolchain | mechanism |
 | --- | --- |
 | `tsc` | native |
-| Next.js | native, follows `extends` |
 | Vite / Vitest / Storybook | `vite-tsconfig-paths` plugin |
-| Rsbuild | native, but **does not follow `extends`** |
-
-`apps/app-rsbuild/tsconfig.json` therefore **re-declares the same two `paths`
-locally**. This is the one intentional duplication; keep it in sync with
-`base.json`. (`baseUrl` would make Rsbuild pick up the inherited ones, but
-TypeScript 7 removed the option.)
 
 To verify the wiring end to end, delete `libs/ui/dist` and run each app's
 `build` and `test` directly (bypassing turbo, so `^build` cannot restore it).
@@ -142,8 +143,7 @@ Everything must still pass; anything that fails was resolving through the
 `build`, `check-types`, `test` and `test:e2e` all `dependsOn: ["^build"]`. No
 consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
 the publishable artifact is built and exercised on every run.
-`build.outputs` covers `dist/**` and `.next/**` (minus `.next/cache`). `dev` is
-`cache: false` + `persistent`. `lint`/`format` are deliberately *not* turbo
+`build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `lint`/`format` are deliberately *not* turbo
 tasks.
 
 ### Lint and format
@@ -158,8 +158,8 @@ that ground.
 
 ### Releases
 
-Changesets. `@repo/ui` is the only versioned package; the four apps are listed
-under `ignore` in `.changeset/config.json`.
+Changesets. `@repo/ui` is the only versioned package; the apps are listed under
+`ignore` in `.changeset/config.json`.
 
 ## CI
 

@@ -6,14 +6,12 @@
   "files": [
     "base.json",
     "react-library.json",
-    "react-app.json",
-    "nextjs.json"
+    "react-app.json"
   ],
   "exports": {
     "./base.json": "./base.json",
     "./react-library.json": "./react-library.json",
-    "./react-app.json": "./react-app.json",
-    "./nextjs.json": "./nextjs.json"
+    "./react-app.json": "./react-app.json"
   },
   "publishConfig": {
     "access": "public"

@@ -1,5 +1,8 @@
 node_modules
 dist
+build
+.react-router
+.perf-baseline
 *.log
 *.swp
 .vscode
@@ -29,13 +32,6 @@ apps/docs-storybook/public
 # testing
 /coverage
 
-# next.js
-**/.next/
-**/out/
-
-# production
-/build
-
 # misc
 .DS_Store
 *.pem
@@ -53,4 +49,3 @@ yarn-error.log*
 
 # typescript
 *.tsbuildinfo
-next-env.d.ts

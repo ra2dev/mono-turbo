@@ -1,9 +1,14 @@
 const { defineConfig, devices } = require('@playwright/test')
 
 /**
- * @param {{ basePath?: string, port: number }} options
+ * @param {{
+ *   basePath?: string,
+ *   port: number,
+ *   webServer?: import('@playwright/test').PlaywrightTestConfig['webServer'],
+ * }} options `webServer` replaces the default `pnpm dev` server, for apps that
+ * are tested against a production build.
  */
-module.exports = ({ basePath, port }) => {
+module.exports = ({ basePath, port, webServer }) => {
   const baseURL = `http://localhost:${port}${basePath || '/'}`
 
   /** @type {import('@playwright/test').PlaywrightTestConfig} */
@@ -27,7 +32,7 @@ module.exports = ({ basePath, port }) => {
       trace: 'on-first-retry',
     },
 
-    webServer: {
+    webServer: webServer ?? {
       command: 'pnpm dev',
       url: baseURL,
       reuseExistingServer: !process.env.CI,

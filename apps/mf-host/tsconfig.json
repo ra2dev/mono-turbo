@@ -1,0 +1,15 @@
+{
+  "extends": "@repo/typescript-config/react-app.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "rootDirs": [".", "./.react-router/types"]
+  },
+  "include": [
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "e2e/**/*.ts",
+    "*.config.ts",
+    ".react-router/types/**/*"
+  ],
+  "exclude": ["node_modules", "build"]
+}

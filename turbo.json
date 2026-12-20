@@ -12,8 +12,8 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
-      "env": ["NEXT_PUBLIC_*", "ANALYZE"]
+      "outputs": ["dist/**", "build/**"],
+      "env": ["ANALYZE"]
     },
     "check-types": {
       "dependsOn": ["^build"],

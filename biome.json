@@ -9,11 +9,11 @@
     "includes": [
       "**",
       "!**/dist",
-      "!**/.next",
+      "!**/build",
+      "!**/.react-router",
       "!**/storybook-static",
       "!**/e2e-report",
       "!**/e2e-results",
-      "!**/next-env.d.ts",
       "!**/pnpm-lock.yaml"
     ]
   },

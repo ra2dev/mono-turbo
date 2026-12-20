@@ -1,0 +1,39 @@
+{
+  "name": "@repo/mf-host",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "react-router dev --port 4173",
+    "build": "react-router build",
+    "start": "PORT=4173 react-router-serve ./build/server/index.js",
+    "check-types": "react-router typegen && tsc --noEmit",
+    "clean": "rm -rf build .react-router .turbo e2e-report e2e-results",
+    "test:e2e": "playwright test",
+    "perf": "node perf/run.ts"
+  },
+  "dependencies": {
+    "@module-federation/runtime": "catalog:",
+    "@module-federation/vite": "catalog:",
+    "@react-router/node": "catalog:",
+    "@react-router/serve": "catalog:",
+    "@repo/ui": "workspace:*",
+    "isbot": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "@playwright/test": "catalog:",
+    "@react-router/dev": "catalog:",
+    "@repo/playwright-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:"
+  }
+}
