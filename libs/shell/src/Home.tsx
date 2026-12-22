@@ -1,18 +1,18 @@
 import { Button, Card } from '@repo/ui'
 import { useState } from 'react'
+import { useMessages } from './messages'
 
 export function Home() {
   const [count, setCount] = useState(0)
+  const messages = useMessages()
 
   return (
     <main>
-      <h1>Host home</h1>
-      <Card title="Host-owned page">
-        <p>
-          This page belongs to the host and renders while any remote is down.
-        </p>
+      <h1>{messages.homeTitle}</h1>
+      <Card title={messages.homeCard}>
+        <p>{messages.homeBody}</p>
         <Button onClick={() => setCount((value) => value + 1)}>
-          Host counter: {count}
+          {messages.counter}: {count}
         </Button>
       </Card>
     </main>

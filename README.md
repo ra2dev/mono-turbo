@@ -1,7 +1,8 @@
 # ts-monorepo-starter
 
 A Turborepo + pnpm workspace template: **one shared React component library
-consumed by a Vite app**, plus a Storybook that documents it.
+consumed by a Vite app and by a server-rendered shell app that composes feature
+modules**, plus a Storybook that documents it.
 
 The point of this repo is the plumbing — shared configs, a CSS-modules library
 build that is reproducible across machines, catalog-pinned versions, and a CI
@@ -36,9 +37,12 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 | `@repo/ui` | `libs/ui` | The shared component library. The only publishable package. |
 | `@repo/app-vite` | `apps/app-vite` | Vite app. Owns the Playwright e2e suite. |
 | `@repo/docs-storybook` | `apps/docs-storybook` | Storybook for `@repo/ui`. |
-| `@repo/shell` | `libs/shell` | Document, navigation and home page of the shell app. |
-| `@repo/mod-chat` | `modules/chat` | The chat module: a plain package exporting `{ App, loader }`. |
-| `@repo/app-shell` | `apps/app-shell` | The shell plus its modules as one static SPA (React Router with `ssr: false`). |
+| `@repo/shell` | `libs/shell` | Document, navigation, error pages and the theme/language preferences of the shell app. |
+| `@repo/mod-chat` | `modules/chat` | Chat: nested routes, server data, 404s, a message action. |
+| `@repo/mod-translate` | `modules/translate` | Translate: the state is in the URL, so a shared link renders its result on the server. |
+| `@repo/mod-video-editor` | `modules/video-editor` | Video editor: the server renders a placeholder, the editor loads after hydration in its own chunk. |
+| `@repo/mod-settings` | `modules/settings` | Settings: a form that works without JavaScript and restyles the whole document. |
+| `@repo/app-shell` | `apps/app-shell` | The shell plus its modules as one server-rendered React Router app (`ssr: true`), served by a Node server. |
 | `@repo/typescript-config` | `configs/typescript-config` | `base` / `react-library` / `react-app` tsconfig presets. |
 | `@repo/vite-config` | `configs/vite-config` | Shared Vite config. |
 | `@repo/vitest-config` | `configs/vitest-config` | Shared Vitest config + Testing Library setup. |
@@ -46,14 +50,53 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 
 ## Shell app
 
+One React Router app renders the first page of every request on the server,
+then navigates in the browser. Each module exports its own route config
+(`modules/<name>/src/routes.ts`); `apps/app-shell/app/routes.ts` mounts it under
+a URL prefix with `prefix()`. Modules never pick their own prefix, never import
+each other, and keep data access in `*.server.ts` files that React Router keeps
+out of the browser bundle. All data is mocked, so no external service is needed.
+
+| Module | URL | What it shows |
+|---|---|---|
+| Chat | `/chat`, `/chat/:conversationId` | Nested routes, server data, 404 rendered by the module |
+| Translate | `/translate?text=hello&from=en&to=de` | State in the URL: a shared link renders on the server |
+| Video editor | `/video-editor` | Placeholder on the server; the editor loads after hydration |
+| Settings | `/settings` | Theme and language in a cookie, applied on the first render |
+
 ```bash
-pnpm --filter @repo/app-shell dev                      # :4200, hot reload
-pnpm --filter @repo/app-shell build && pnpm --filter @repo/app-shell start   # :4200, static build
-pnpm --filter @repo/app-shell test:e2e
+pnpm --filter @repo/app-shell dev                 # :4200, hot reload
+pnpm test:e2e                                    # from the root: builds, then tests the production server
 ```
 
-The build is `apps/app-shell/build/client`: deploy it to any static host with
-`index.html` as the fallback for every path.
+### Build and run the server
+
+```bash
+pnpm --filter @repo/app-shell build               # build/client + build/server
+PORT=3000 pnpm --filter @repo/app-shell start     # react-router-serve ./build/server/index.js
+```
+
+Deploy `apps/app-shell/build` and run `react-router-serve` (from
+`@react-router/serve`) on any Node >= 24 host. In a container, run the binary or
+`node` directly so it, not a package manager, receives `SIGTERM`; it then
+finishes in-flight requests and exits. There is no container image in this repo
+yet.
+
+| Variable | Meaning |
+|---|---|
+| `PORT` | **Required in production.** An integer from 1 to 65535. |
+| `HOST` | Interface to listen on. Optional. |
+| `NODE_ENV` | `production` (the default), `development` or `test`. |
+| `CSP_REPORT_URI` | http(s) URL that receives Content Security Policy reports. Optional. |
+
+The server validates these when it starts and refuses to run, listing every
+problem, if one is wrong. `GET /healthz` answers `{"status":"ok"}` for liveness
+probes. Documents and route data are `private, no-cache`; hashed files under
+`/assets` are cached for a year. Documents carry a Content-Security-Policy with
+a per-response nonce, plus the usual security headers.
+
+The Playwright suite runs against this server on :4210, and also enforces a
+performance budget (LCP, INP and script size per route); see `AGENTS.md`.
 
 ## Commands
 

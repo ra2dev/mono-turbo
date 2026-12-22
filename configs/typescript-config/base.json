@@ -12,8 +12,8 @@
     "moduleResolution": "Bundler",
     "noUncheckedIndexedAccess": true,
     "paths": {
-      "@repo/mod-chat": ["../../modules/chat/src"],
       "@repo/shell": ["../../libs/shell/src"],
+      "@repo/shell/*": ["../../libs/shell/src/*"],
       "@repo/ui": ["../../libs/ui/src"],
       "@repo/ui/styles.css": ["../../libs/ui/src/styles.css"]
     },

@@ -1,5 +1,5 @@
 import type { Config } from '@react-router/dev/config'
 
-// A static build: `build/client` is the whole deployment, served from any CDN
-// with `index.html` as the fallback for every path.
-export default { ssr: false } satisfies Config
+// Server rendering: every request gets rendered HTML, then the browser takes
+// over and navigates on its own. `build/server` is run by `pnpm start`.
+export default { ssr: true } satisfies Config

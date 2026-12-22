@@ -49,3 +49,10 @@ jobs:
           name: playwright-report
           path: apps/app-vite/e2e-report
           retention-days: 7
+      - name: Upload app-shell report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-app-shell
+          path: apps/app-shell/e2e-report
+          retention-days: 7

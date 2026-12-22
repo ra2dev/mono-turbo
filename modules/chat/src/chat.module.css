@@ -29,6 +29,7 @@
 
 .item[aria-current="page"] {
   background: #e6f2e6;
+  color: #1a1a1a;
   font-weight: 600;
 }
 
@@ -55,11 +56,13 @@
 .user {
   align-self: flex-end;
   background: #e6f2e6;
+  color: #1a1a1a;
 }
 
 .assistant {
   align-self: flex-start;
   background: #f1f1f1;
+  color: #1a1a1a;
 }
 
 .composer {

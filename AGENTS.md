@@ -6,11 +6,11 @@ this file, so Claude Code picks it up too.
 ## Overview
 
 `ts-monorepo-starter` — a Turborepo + pnpm workspace template demonstrating one
-shared React component library (`libs/ui`) consumed by a Vite app, a shell app
-that composes feature modules, and a Storybook. The point of the repo is the
-plumbing (shared configs, a reproducible CSS-modules library build,
-catalog-pinned versions, CI that runs everything), not the app features. Vite
-is the only app toolchain.
+shared React component library (`libs/ui`) consumed by a Vite app, a
+server-rendered shell app that composes feature modules, and a Storybook. The
+point of the repo is the plumbing (shared configs, a reproducible CSS-modules
+library build, catalog-pinned versions, CI that runs everything), not the app
+features. Vite is the only app toolchain.
 
 ## Commands
 
@@ -34,15 +34,17 @@ turbo build --filter=@repo/ui           # respects ^build deps
 ```
 
 Workspace names: `@repo/app-vite`, `@repo/docs-storybook`, `@repo/ui`,
-`@repo/shell`, `@repo/mod-chat` and `@repo/app-shell` (see *Shell and
-modules* below), plus
-`@repo/typescript-config`, `@repo/vite-config`, `@repo/vitest-config`,
-`@repo/playwright-config`.
+`@repo/shell`, `@repo/mod-chat`, `@repo/mod-settings`, `@repo/mod-translate`,
+`@repo/mod-video-editor` and `@repo/app-shell` (see *Shell and modules*
+below), plus `@repo/typescript-config`, `@repo/vite-config`,
+`@repo/vitest-config`, `@repo/playwright-config`.
 
 ### Tests
 
-**Vitest everywhere.** `libs/ui`, `modules/chat` and `app-vite` each run `vitest run` against
-jsdom.
+**Vitest everywhere.** `libs/ui`, `libs/shell`, every `modules/*`, `apps/app-shell`
+and `apps/app-vite` each run `vitest run` against jsdom. Module route modules
+are tested with `createRoutesStub`, and their loaders and actions by calling
+them directly.
 
 ```bash
 pnpm test                                    # all packages, via turbo
@@ -57,8 +59,17 @@ works from the root.
 
 `@repo/docs-storybook` has no tests; its stories are the check.
 
-`@repo/app-shell` has Playwright e2e only, against its production build on :4200
-(`vite preview` serves `build/client` with the SPA fallback).
+`@repo/app-shell` also has Playwright e2e, against its **production server**
+(`pnpm start`, i.e. `react-router-serve`) on :4210, never against `pnpm dev`.
+Its port differs from dev's (:4200) so a running dev server is never mistaken
+for it, and `reuseExistingServer` is off so a stale server never tests an old
+build. `turbo`'s `test:e2e` therefore depends on the app's own `build`. The
+suite covers each module's main flow, server HTML with JavaScript disabled,
+hydration without console errors or warnings, client-side navigation without
+document loads, 404/400 statuses, the build output (no server code, mock data
+or machine paths in `build/client`, and the editor in its own chunk), security
+headers, caching, the health check, startup validation, graceful shutdown and
+the performance budget.
 
 ## Architecture
 
@@ -112,31 +123,69 @@ their tsconfig program.
 
 ### Shell and modules
 
-- `libs/shell` (`@repo/shell`): the document, navigation and home page.
-- `modules/<name>` (`@repo/mod-<name>`): a feature as a plain package whose
-  `src/index.ts` exports `{ App, loader }` and its types. A module knows
-  nothing about the app that mounts it.
-- `apps/app-shell`: the shell plus every module, imported as source. React
-  Router framework mode with `ssr: false`, so the build is static files
-  (`build/client`) for any CDN, with `index.html` as the fallback for every
-  path. A module's `loader` runs in the browser, from the route's
-  `clientLoader`, so it may call public APIs only.
+One React Router framework-mode app with `ssr: true`; every request is rendered
+on the server, then the browser takes over and navigates by itself. No Module
+Federation, no `<Routes>` inside modules.
 
-`root.tsx` and the home route re-export `@repo/shell`; each module gets one
-route file in `app/routes/`. The shell and the modules resolve through
-`tsconfig` `paths` like `@repo/ui` (see below). Each package that imports
-`@repo/ui` source needs `vite/client` types for its CSS modules.
+- `libs/shell` (`@repo/shell`): the document, navigation, root `ErrorBoundary`,
+  home page and the **preferences** (theme, language). It owns the preferences
+  cookie (`preferences.server.ts`), the root loader (`root.server.ts`) and the
+  shell's own translated strings.
+- `modules/<name>` (`@repo/mod-<name>`): a feature as a plain package. Its
+  `src/routes.ts` exports route config built with `relative(import.meta.dirname)`
+  from `@react-router/dev/routes`, and `src/routes/*.tsx` are ordinary route
+  modules (`loader`, `action`, `ErrorBoundary`, component). Data access lives in
+  `*.server.ts` files only the loaders and actions import. Modules: `chat`
+  (nested routes, server data, 404, an action), `translate` (state in search
+  params), `settings` (a form that works without JavaScript) and
+  `video-editor` (browser-only code, loaded after hydration).
+- `apps/app-shell`: `app/routes.ts` imports each module's route config and
+  mounts it with `prefix()`. The prefixes live in `app/navigation.ts`, which
+  the navigation also reads, so a prefix is chosen in one place and never by a
+  module. `app/root.tsx` re-exports the shell's `Layout`, `ErrorBoundary` and
+  root `loader`.
+
+Rules for modules:
+
+- Never import from another module or from `apps/`; share through `libs/` or
+  the URL. Never choose a URL prefix.
+- `routes.ts` runs in Node when the app builds, so it imports no components or
+  browser code.
+- A module's root route uses the path `''`: `prefix()` only prefixes paths, so a
+  pathless layout would sit at `/` and break relative links. Give every route
+  an **explicit `id`** (`chat/layout`, …). The default id is the absolute file
+  path, which differs per machine and ends up in the build output.
+- Throw `data(message, { status })` for missing or invalid input and render it
+  in an `ErrorBoundary`; rethrow what the boundary does not handle.
+- Redirect after a form post with `redirect(url.pathname)`. Use the `url`
+  argument, not `request.url`, which keeps React Router's `.data` suffix.
+- Read preferences with `useRouteLoaderData<RootLoaderData>('root')`; only the
+  shell reads the cookie. Settings writes it with `parsePreferencesForm` and
+  `serializePreferences` from `@repo/shell/preferences.server`.
+- Route files outside `app/` get **no `+types`** from React Router, so modules
+  use `react-router`'s generic types (`LoaderFunctionArgs`,
+  `useLoaderData<typeof loader>()`, `MetaFunction<typeof loader>`) instead.
+- Anything browser-only goes in its own file behind `lazy(() => import(...))`,
+  rendered only after hydration (see `modules/video-editor`).
 
 ### Module resolution
 
-**`tsconfig` `paths` are the single source of truth.** `@repo/ui`,
-`@repo/ui/styles.css`, `@repo/shell` and `@repo/mod-*` map to their `src` in
-`configs/typescript-config/base.json`, so `tsc` and every bundler agree on which
-files they load and no toolchain carries its own alias table. Relative `paths`
-in an extended config resolve against the file that *declares* them — i.e.
-`configs/typescript-config/` — which lands on the right place for every
+**`tsconfig` `paths` are the single source of truth** for the code a bundler or
+`tsc` loads. `@repo/ui`, `@repo/ui/styles.css`, `@repo/shell` and
+`@repo/shell/*` (for `preferences.server` and `root.server`) map to their `src`
+in `configs/typescript-config/base.json`, so `tsc` and every bundler agree on
+which files they load and no toolchain carries its own alias table. Relative
+`paths` in an extended config resolve against the file that *declares* them —
+i.e. `configs/typescript-config/` — which lands on the right place for every
 workspace because `pnpm-workspace.yaml` only globs depth-2 directories
 (`apps/*`, `libs/*`, `modules/*`, `configs/*`).
+
+**One exception: `@repo/mod-*/routes`.** `routes.ts` is loaded by a bare Vite
+runner with no plugins, so it never sees `paths`. Each module therefore has a
+package `exports` entry (`"./routes": "./src/routes.ts"`), and `app-shell`
+depends on the module with `workspace:*`. The route files themselves are
+referenced by absolute file path from the module's `routes.ts`, so nothing
+else of a module needs mapping.
 
 How each toolchain reads them:
 
@@ -144,15 +193,51 @@ How each toolchain reads them:
 | --- | --- |
 | `tsc` | native |
 | Vite / Vitest / Storybook | `vite-tsconfig-paths` plugin |
+| React Router's `routes.ts` loader | package `exports` |
 
 To verify the wiring end to end, delete `libs/ui/dist` and run each app's
 `build` and `test` directly (bypassing turbo, so `^build` cannot restore it).
 Everything must still pass; anything that fails was resolving through the
 `exports` map instead.
 
+### Production server
+
+`pnpm --filter @repo/app-shell build && PORT=3000 pnpm --filter @repo/app-shell start`
+runs `react-router-serve ./build/server/index.js`.
+
+- **Configuration** is read and validated when the server build loads
+  (`app/env.server.ts`), so a bad value stops startup with every problem
+  listed: `PORT` (required in production, 1–65535), `HOST` (optional),
+  `NODE_ENV` and `CSP_REPORT_URI` (optional http(s) URL). `react-router-serve`
+  alone would ignore an unparsable `PORT` and listen on a random one.
+- **Headers** (`app/security.server.ts`, applied in `app/entry.server.tsx`):
+  every document and data response gets `X-Content-Type-Options`,
+  `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and
+  `Strict-Transport-Security`. Documents also get a
+  Content-Security-Policy with a per-response nonce (no `unsafe-inline`), in
+  production only, because Vite injects inline scripts in dev. Static files
+  under `/assets` carry only the server's cache headers; add the rest at the
+  proxy or CDN if they matter there.
+- **Caching:** `/assets/*` is hashed and served `immutable` for a year. HTML and
+  route data are `private, no-cache` with `Vary: Cookie`, because the
+  preferences cookie changes them.
+- **Health:** `GET /healthz` returns `{"status":"ok"}`, `no-store`. It is a
+  liveness check; there is no dependency to probe.
+- **Shutdown:** `react-router-serve` closes the server on `SIGTERM`/`SIGINT`,
+  finishing in-flight requests and dropping idle connections. Run the binary
+  (or `node`) directly in a container so it, not a package manager, gets the
+  signal.
+- **Errors:** `handleError` logs server errors only; 4xx responses and
+  cancelled requests are not logged.
+- **Performance budget** (`e2e/performance.e2e.ts`, run in the CI e2e job):
+  LCP < 1.5 s, INP < 200 ms and < 150 kB of gzip script per route, measured
+  against the production server. The numbers are attached to the Playwright
+  report. Raise a limit only on purpose.
+
 ### Turbo pipeline
 
-`build`, `check-types`, `test` and `test:e2e` all `dependsOn: ["^build"]`. No
+`build`, `check-types` and `test` `dependsOn: ["^build"]`; `test:e2e` also
+depends on the app's own `build`, because `app-shell` is tested as built. No
 consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
 the publishable artifact is built and exercised on every run.
 `build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `lint`/`format` are deliberately *not* turbo
@@ -166,7 +251,8 @@ applied uniformly across the repo. `apps/app-vite/src/css/normalize.css` is
 excluded as vendored third-party code.
 
 Biome has no type-aware rules; `check-types` (`tsc --noEmit` per package) covers
-that ground.
+that ground. The one suppression in the repo is `useMediaCaption` on the video
+editor's `<video>`: a file picked from the visitor's disk has no captions.
 
 ### Releases
 
@@ -177,7 +263,8 @@ Changesets. `@repo/ui` is the only versioned package; the apps are listed under
 
 `.github/workflows/build.yml` runs on PRs with two jobs: `verify` (build,
 check-types, lint, test) and `e2e` (Playwright, with a browser cache keyed on
-the Playwright version). Node 24, pnpm from `packageManager`,
+the Playwright version; it uploads both `apps/app-vite/e2e-report` and
+`apps/app-shell/e2e-report`). Node 24, pnpm from `packageManager`,
 `pnpm install --frozen-lockfile`.
 
 `release.yml` runs `build.yml` then `changesets/action@v1` to open a version PR
