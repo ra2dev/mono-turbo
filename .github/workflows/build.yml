@@ -31,6 +31,8 @@ jobs:
         run: pnpm lint:boundaries
       - name: Lint dependencies
         run: pnpm lint:deps
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
       - name: Test
         run: pnpm test
 

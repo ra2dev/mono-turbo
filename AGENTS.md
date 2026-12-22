@@ -289,6 +289,10 @@ entry. Remove or declare the dependency rather than ignoring it. An import that
 only the root `package.json` declares passes. Unused files and exports are not
 checked.
 
+CI also runs `pnpm audit --audit-level high`, development dependencies included.
+A new advisory can fail it without a code change; update the package rather than
+ignoring the advisory.
+
 ### Releases
 
 Changesets. `@repo/ui` is the only versioned package; the apps are listed under
@@ -297,7 +301,7 @@ Changesets. `@repo/ui` is the only versioned package; the apps are listed under
 ## CI
 
 `.github/workflows/build.yml` runs on PRs with two jobs: `verify` (build,
-check-types, lint, import boundaries, dependencies, test) and `e2e` (Playwright, with a browser cache keyed on
+check-types, lint, import boundaries, dependencies, audit, test) and `e2e` (Playwright, with a browser cache keyed on
 the Playwright version; it uploads both `apps/app-vite/e2e-report` and
 `apps/app-shell/e2e-report`). Node 24, pnpm from `packageManager`,
 `pnpm install --frozen-lockfile`.

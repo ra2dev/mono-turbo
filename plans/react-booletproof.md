@@ -1,7 +1,8 @@
 # Plan: adopt bulletproof-react architecture in `ts-monorepo-starter`
 
-> **Status: IN PROGRESS.** Structure (T1) and import boundaries (T3) are done.
-> The other topics are open; most are partly covered by the code that exists.
+> **Status: IN PROGRESS.** Structure (T1), project standards (T2), import
+> boundaries (T3), the API layer (T4) and state management (T5) are done. The
+> other topics are open; most are partly covered by the code that exists.
 >
 > Every topic is a separate, independently droppable unit. Its `Decision:` line
 > is one of:
@@ -65,8 +66,6 @@ bulletproof-react's terms map onto it like this:
 
 ## 2. Decisions
 
-### Settled
-
 | # | Question | Decision | Choice and reason |
 | --- | --- | --- | --- |
 | D1 | Reference app | `ADOPT (modified)` | `app-shell`. It has the routes, server and modules that the topics need. |
@@ -74,24 +73,8 @@ bulletproof-react's terms map onto it like this:
 | D3 | Shared code | `ADOPT (modified)` | A feature is a workspace package. App code that every module uses goes in `libs/shell`. |
 | D4 | Boundary tool | `ADOPT` | `dependency-cruiser`. It checks resolved paths, so a relative import into another package is caught too. |
 | D5 | Router | `ADOPT (modified)` | React Router framework mode with `ssr: true`. |
-
-### D6 — Does `libs/ui` stay presentational-only?
-
-`OPEN` · **Recommendation: yes.** `libs/ui` is the only published package, so
-app concerns would make it unpublishable. It is already true in practice:
-routing, preferences and the root error boundary are in `libs/shell`, and
-`lint:boundaries` stops `libs/ui` from importing other libs.
-
-### D7 — What happens to `app-vite`?
-
-`OPEN`. `app-vite` is a single `App.tsx` with no router, and its Playwright
-suite checks a static page. `app-shell` demonstrates everything architectural.
-
-- **Keep it minimal:** a plain client-only consumer of `@repo/ui`, showing that
-  the library works outside React Router. This is how it stands today (M2 in
-  `spa-ssr.md`).
-- **Remove it:** one app, less CI. The e2e config, `AGENTS.md` and the setup
-  script (objective 18) all get simpler.
+| D6 | `libs/ui` stays presentational only | `ADOPT` | It is the only published package, so app concerns would make it unpublishable. Routing, preferences and the root error boundary are in `libs/shell`, and `lint:boundaries` stops `libs/ui` from importing other libs. |
+| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a plain client-only consumer of `@repo/ui`, showing that the library works outside React Router (M2 in `spa-ssr.md`). |
 
 ---
 
@@ -117,7 +100,7 @@ the modules and chooses their URL prefixes. Two rules carry most of the value:
 
 ### T2 — Project standards
 
-`Decision: OPEN` · Ref: [project-standards.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-standards.md)
+`Decision: ADOPT (modified)` · **Done** · Ref: [project-standards.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-standards.md)
 
 **Current state.** TypeScript is strict, and Biome covers lint and format.
 `apps/app-shell/app/env.server.ts` validates the server's environment at
@@ -125,14 +108,11 @@ startup and reports every problem at once, without a schema library. There are
 no client env vars to validate. Nothing runs before a commit, and commit
 messages are unconstrained.
 
-**Remaining work.**
-- `husky` + `lint-staged`, running `biome check --write` on staged files.
-- `commitlint` with `@commitlint/config-conventional`.
+**`DROP`: pre-commit hooks (`husky`, `lint-staged`) and `commitlint`.** Hooks add
+friction, and CI already catches lint and format problems. Changesets drives
+releases, so nothing reads the commit messages.
 
-**Open questions.**
-- Are pre-commit hooks wanted at all? They add friction, and CI already catches
-  lint and format problems.
-- Are conventional commits worth it when Changesets already drives releases?
+**Remaining work.** None.
 
 ---
 
@@ -156,18 +136,18 @@ in the script.
 
 ### T4 — API layer
 
-`Decision: OPEN` · Ref: [api-layer.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/api-layer.md)
+`Decision: ADOPT (modified)` · **Done** · Ref: [api-layer.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/api-layer.md)
 
 **Current state.** Loaders and actions call data functions in `*.server.ts`, and
 the server renders the result. Components never fetch directly. Mock data lives
 in the same files, so neither `pnpm dev` nor the tests need a backend.
 
-**Recommendation: `DROP` TanStack Query and MSW.** React Router already loads
+**`DROP`: TanStack Query and MSW.** React Router already loads
 data, revalidates it after an action and handles pending states, and there are
 no browser requests to an API for MSW to intercept. Revisit if a module needs
 polling or optimistic caching beyond what `useFetcher` offers.
 
-**Remaining work.** None if the recommendation is accepted.
+**Remaining work.** None.
 
 **Open questions.**
 - When a module gets a real backend, should its responses be validated with a
@@ -177,7 +157,7 @@ polling or optimistic caching beyond what `useFetcher` offers.
 
 ### T5 — State management
 
-`Decision: OPEN` · Ref: [state-management.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/state-management.md)
+`Decision: ADOPT (modified)` · **Done** · Ref: [state-management.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/state-management.md)
 
 **Current state.** Each kind of state has a home, without a state library:
 
@@ -192,10 +172,10 @@ polling or optimistic caching beyond what `useFetcher` offers.
 The lesson to keep visible: most state that people put in a global store is
 server data and belongs in a loader.
 
-**Recommendation: `DROP` Zustand and React Hook Form.** Nothing here needs a
+**`DROP`: Zustand and React Hook Form.** Nothing here needs a
 global client store, and a native form posting to an action is the idiom.
 
-**Remaining work.** None if the recommendation is accepted.
+**Remaining work.** None.
 
 ---
 
@@ -274,13 +254,13 @@ Hiding a button from someone who may not use it is **UX, not security**. The
 action must run the same check. State this in the authorization code and in the
 README.
 
-**(e) Dependency audit.** `pnpm audit` in CI, alongside Renovate.
+**(e) Dependency audit.** Done: CI runs `pnpm audit --audit-level high`, alongside
+Renovate.
 
 If a module ever renders user-supplied HTML or markdown, sanitize it first.
 
 **Open questions.**
 - Does auth live in `libs/shell` or its own `libs/auth`?
-- What severity should make `pnpm audit` fail the build?
 - `Secure` requires HTTPS, and the preferences cookie leaves it off because the
   server may sit behind a plain-HTTP proxy. How should the session cookie be
   configured for local production runs?
@@ -331,12 +311,11 @@ If a module ever renders user-supplied HTML or markdown, sanitize it first.
 - Playwright covers each module's main flow, server HTML with JavaScript
   disabled, hydration, and the production server's behavior.
 - Storybook is the visual check for `libs/ui`.
-- `app-vite` has a `test:coverage` script and `libs/ui` a coverage config, but
-  no package sets a threshold and CI does not measure coverage.
+- `pnpm test:coverage` writes one report for every workspace, but there are no
+  thresholds and CI does not measure coverage.
 
 **Remaining work.**
-- Coverage: collect it in every package that has tests, set thresholds and run
-  it in CI.
+- Coverage: set thresholds and run it in CI.
 - Login and permission flows in the e2e suite, if [T7](#t7--security-authentication-and-authorization)
   is adopted.
 
@@ -378,8 +357,7 @@ describe the architecture and how to build and run the production server. There
 is no deploy step; [deploy.md](./deploy.md) tracks the choice of host.
 
 **Remaining work.**
-- CI steps for the topics that are adopted: `pnpm audit`
-  ([T7](#t7--security-authentication-and-authorization)), library size budget
+- CI steps for the topics that are adopted: library size budget
   ([T8](#t8--performance)), coverage ([T9](#t9--testing)).
 - `docs/architecture.md`: a short map from each convention here to its
   bulletproof-react chapter, including what was dropped and why.
@@ -395,14 +373,14 @@ is no deploy step; [deploy.md](./deploy.md) tracks the choice of host.
 
 | Step | Work | Why here |
 | --- | --- | --- |
-| **1** | Decide D6, D7, and the `DROP` recommendations in [T4](#t4--api-layer) and [T5](#t5--state-management) | No code needed, and they settle what the later steps cover. |
-| **2** | [T2](#t2--project-standards) hooks and commit rules; `pnpm audit` from [T7](#t7--security-authentication-and-authorization) | Small and independent. |
+| **1** (done) | Decide D6, D7, and the `DROP` recommendations in [T4](#t4--api-layer) and [T5](#t5--state-management) | No code needed, and they settle what the later steps cover. |
+| **2** (done) | [T2](#t2--project-standards) hooks and commit rules; `pnpm audit` from [T7](#t7--security-authentication-and-authorization) | Small and independent. |
 | **3** | [T6](#t6--error-handling) errors, with `ErrorFallback` from [T10](#t10--components-and-styling) | Auth adds new ways to fail, so the fallbacks come first. |
 | **4** | [T7](#t7--security-authentication-and-authorization) session, route protection, authorization | The largest piece. |
 | **5** | [T8](#t8--performance) analysis and size budget; [T9](#t9--testing) coverage | Set limits once the code they measure has settled. |
 | **6** | [T11](#t11--deployment-ci-and-docs) `docs/architecture.md` | Last, so it describes what was built. |
 
-Steps 2 to 5 can each ship on their own. Step 1 does not block step 2.
+Steps 2 to 5 can each ship on their own.
 
 ---
 
