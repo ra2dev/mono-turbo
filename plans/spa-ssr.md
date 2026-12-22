@@ -201,13 +201,13 @@ In this order, each working in a production build before the next:
 - [x] Caching: hashed assets cached long-term, HTML not cached.
 - [x] Health check endpoint and graceful shutdown.
 - [x] Performance budget (LCP, INP, JS per route) measured in CI.
-- [x] Document how to build and run the server. Container image: skipped, M1 is open.
+- [x] Document how to build and run the server. Container image: skipped, see [deploy.md](./deploy.md).
 
 ## 5. Open decisions
 
 | # | Question | Recommendation |
 | --- | --- | --- |
-| M1 | Where does the server run? | Blocks step 3 only. Any Node host |
+| M1 | Where does the server run? | Moved to [deploy.md](./deploy.md) |
 | M2 | What happens to `app-vite`? | Keep: it is the plain Vite SPA example and owns `@repo/ui`'s E2E |
 
 ## 6. Changelog of this document
@@ -217,6 +217,7 @@ In this order, each working in a production build before the next:
 | 2026-12-21 | Initial draft, replacing the Module Federation plan. |
 | 2026-12-21 | Routing decided: modules export route config, the app imports it. |
 | 2026-12-21 | Steps 1-3 implemented. Added *Results*. |
+| 2026-12-22 | M1 (where the server runs) moved to its own plan, `deploy.md`. |
 
 ## 7. Results
 
@@ -285,7 +286,8 @@ Done with one route file in `modules/chat`, against `@react-router/dev` 8.5.5.
     server's cache headers.
   - `PORT` is required in production, because `react-router-serve` otherwise
     ignores an unparsable value and listens on a random port.
-  - No container image (M1 is open); how to build and run is in the README.
+  - No container image (see [deploy.md](./deploy.md)); how to build and run is
+    in the README.
 - **Performance budget is measured in Playwright**, not Lighthouse: LCP from the
   `largest-contentful-paint` entry, INP from Event Timing on synthetic clicks,
   and script size from gzip bytes on the wire. Limits: LCP 1.5 s, INP 200 ms,
