@@ -8,6 +8,7 @@
     "app/**/*.ts",
     "app/**/*.tsx",
     "e2e/**/*.ts",
+    "test/**/*.ts",
     "*.config.ts",
     ".react-router/types/**/*"
   ],

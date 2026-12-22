@@ -3,6 +3,10 @@
 > **Status: IMPLEMENTED** (steps 1-3; see *Results* at the end). Decision markers (`ADOPT`, `OPEN`, …) mean the same as in
 > [react-booletproof.md](./react-booletproof.md).
 
+> **Since changed:** `modules/*` and `libs/shell` moved into `apps/app-shell/app`, and
+> the editor into `libs/feature-video-editor`. This document keeps the original
+> paths; see [docs/architecture.md](../docs/architecture.md) for the current ones.
+
 ## 1. Goal
 
 One React Router app, `apps/app-shell`, that renders the first page on the

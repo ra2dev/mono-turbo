@@ -1,17 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { basename, join } from 'node:path'
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
-
-const clientBuild = fileURLToPath(new URL('../build/client', import.meta.url))
-
-function* files(directory: string): Generator<string> {
-  for (const entry of readdirSync(directory, { withFileTypes: true })) {
-    const path = join(directory, entry.name)
-    if (entry.isDirectory()) yield* files(path)
-    else yield path
-  }
-}
+import { clientAssets, editorChunks, read } from './client-build'
 
 // Strings that exist only in `*.server.ts` files. If one shows up in the
 // client build, a loader's data access leaked into the browser bundle.
@@ -23,11 +13,6 @@ const serverOnly = [
   'Invalid preferences',
   'wo ist der bahnhof',
 ]
-
-const clientAssets = () =>
-  [...files(clientBuild)].filter((path) => /\.(js|css)$/.test(path))
-
-const read = (path: string) => readFileSync(path, 'utf8')
 
 test('no server code or mock data is in build/client', () => {
   const assets = clientAssets()
@@ -51,7 +36,7 @@ test('build/client does not name the machine it was built on', () => {
 
 test('the editor is in one chunk that only its own route imports', () => {
   const assets = clientAssets().filter((path) => path.endsWith('.js'))
-  const chunks = assets.filter((path) => read(path).includes('Export (mock)'))
+  const chunks = editorChunks()
   expect(chunks).toHaveLength(1)
 
   const [chunk] = chunks
@@ -62,6 +47,6 @@ test('the editor is in one chunk that only its own route imports', () => {
   // The route module imports it dynamically. If a shared chunk or the route
   // manifest named it, other routes could be loading it too.
   expect(importers.map((path) => basename(path))).toEqual([
-    expect.stringMatching(/^editor-/),
+    expect.stringMatching(/^editor\.route-/),
   ])
 })

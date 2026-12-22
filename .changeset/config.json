@@ -11,7 +11,6 @@
     "@repo/app-vite",
     "@repo/app-shell",
     "@repo/docs-storybook",
-    "@repo/mod-chat",
-    "@repo/shell"
+    "@repo/feature-video-editor"
   ]
 }

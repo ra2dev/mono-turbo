@@ -33,8 +33,8 @@ jobs:
         run: pnpm lint:deps
       - name: Audit dependencies
         run: pnpm audit --audit-level high
-      - name: Test
-        run: pnpm test
+      - name: Test with coverage thresholds
+        run: pnpm test:coverage
 
   e2e:
     name: End-to-end tests

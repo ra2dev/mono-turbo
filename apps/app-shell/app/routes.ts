@@ -1,18 +1,14 @@
-import {
-  index,
-  prefix,
-  type RouteConfig,
-  route,
-} from '@react-router/dev/routes'
-import { chatRoutes } from '@repo/mod-chat/routes'
-import { settingsRoutes } from '@repo/mod-settings/routes'
-import { translateRoutes } from '@repo/mod-translate/routes'
-import { videoEditorRoutes } from '@repo/mod-video-editor/routes'
+import { prefix, type RouteConfig, route } from '@react-router/dev/routes'
 import { mountPoints } from './navigation'
+import { chatRoutes } from './pages/chat/routes'
+import { homeRoutes } from './pages/home/routes'
+import { settingsRoutes } from './pages/settings/routes'
+import { translateRoutes } from './pages/translate/routes'
+import { videoEditorRoutes } from './pages/video-editor/routes'
 
 export default [
-  index('routes/home.tsx'),
-  route('healthz', 'routes/healthz.ts'),
+  ...homeRoutes,
+  route('healthz', 'healthz.route.ts'),
   ...prefix(mountPoints.chat, chatRoutes),
   ...prefix(mountPoints.settings, settingsRoutes),
   ...prefix(mountPoints.translate, translateRoutes),

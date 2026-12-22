@@ -1,7 +1,6 @@
 packages:
   - 'apps/*'
   - 'libs/*'
-  - 'modules/*'
   - 'configs/*'
 
 # Single source of truth for versions shared across workspaces.

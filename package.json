@@ -5,7 +5,7 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "biome check .",
-    "lint:boundaries": "depcruise apps libs modules configs",
+    "lint:boundaries": "depcruise apps libs configs",
     "lint:deps": "knip --dependencies",
     "format": "biome check --write .",
     "check-types": "turbo check-types && tsc --noEmit",

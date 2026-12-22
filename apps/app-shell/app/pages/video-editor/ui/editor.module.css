@@ -1,0 +1,8 @@
+.placeholder {
+  background: #f1f1f1;
+  border-radius: 8px;
+  color: #1a1a1a;
+  max-width: 640px;
+  padding: 48px 16px;
+  text-align: center;
+}

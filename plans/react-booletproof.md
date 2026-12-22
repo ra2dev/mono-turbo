@@ -1,8 +1,9 @@
 # Plan: adopt bulletproof-react architecture in `ts-monorepo-starter`
 
 > **Status: IN PROGRESS.** Structure (T1), project standards (T2), import
-> boundaries (T3), the API layer (T4) and state management (T5) are done. The
-> other topics are open; most are partly covered by the code that exists.
+> boundaries (T3), the API layer (T4), state management (T5) and testing (T9)
+> are done. Error handling (T6), auth (T7) and performance (T8) are deferred.
+> The docs of T11 are done. Components (T10) and deployment (T11) are open.
 >
 > Every topic is a separate, independently droppable unit. Its `Decision:` line
 > is one of:
@@ -28,23 +29,14 @@ opinionated guide to structuring a **single React application**. This repo is a
 to say why where they don't.
 
 The reference app is **`apps/app-shell`**, a server-rendered React Router app.
-bulletproof-react's terms map onto it like this:
-
-| bulletproof-react | Here |
-| --- | --- |
-| feature folder | a workspace package, `modules/<name>` |
-| `app/` (composition root) | `apps/app-shell/app` |
-| shared app code | `libs/shell` |
-| shared components | `libs/ui` |
-| API layer | route `loader`s and `action`s calling `*.server.ts` |
-
-`AGENTS.md` describes the architecture in full.
-[spa-ssr.md](./spa-ssr.md) covers the design of `app-shell`.
+[docs/architecture.md](../docs/architecture.md) describes the structure and maps each
+bulletproof-react chapter to what is done here. [spa-ssr.md](./spa-ssr.md) covers
+the design of `app-shell`.
 
 ### Constraints
 
 1. **No external services.** Everything runs from `pnpm dev`; data is mocked in
-   the modules' `*.server.ts` files.
+   the pages' `*.server.ts` files.
 2. **Biome stays** the only linter and formatter. Import rules, which it does
    not cover, are dependency-cruiser's job.
 3. **The catalog is the version source of truth.** Every new shared dependency
@@ -68,13 +60,13 @@ bulletproof-react's terms map onto it like this:
 
 | # | Question | Decision | Choice and reason |
 | --- | --- | --- | --- |
-| D1 | Reference app | `ADOPT (modified)` | `app-shell`. It has the routes, server and modules that the topics need. |
-| D2 | Demo domain | `ADOPT (modified)` | The four existing modules: chat, translate, settings, video-editor. Together they cover server data, URL state, forms and browser-only code. |
-| D3 | Shared code | `ADOPT (modified)` | A feature is a workspace package. App code that every module uses goes in `libs/shell`. |
+| D1 | Reference app | `ADOPT (modified)` | `app-shell`. It has the routes, server and pages that the topics need. |
+| D2 | Demo domain | `ADOPT (modified)` | The four existing pages: chat, translate, settings, video-editor. Together they cover server data, URL state, forms and browser-only code. |
+| D3 | Shared code | `ADOPT (modified)` | Layers and slices in each app, inspired by feature-sliced design. Code moves to `libs/feature-*` or `libs/entity-*` when a second app needs it. |
 | D4 | Boundary tool | `ADOPT` | `dependency-cruiser`. It checks resolved paths, so a relative import into another package is caught too. |
 | D5 | Router | `ADOPT (modified)` | React Router framework mode with `ssr: true`. |
-| D6 | `libs/ui` stays presentational only | `ADOPT` | It is the only published package, so app concerns would make it unpublishable. Routing, preferences and the root error boundary are in `libs/shell`, and `lint:boundaries` stops `libs/ui` from importing other libs. |
-| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a plain client-only consumer of `@repo/ui`, showing that the library works outside React Router (M2 in `spa-ssr.md`). |
+| D6 | `libs/ui` stays presentational only | `ADOPT` | It is the only published package, so app concerns would make it unpublishable. `lint:boundaries` stops it from importing other libs. |
+| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a client-only app showing that `libs/ui` and `libs/feature-*` work without React Router (M2 in `spa-ssr.md`). |
 
 ---
 
@@ -84,15 +76,11 @@ bulletproof-react's terms map onto it like this:
 
 `Decision: ADOPT (modified)` · **Done** · Ref: [project-structure.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
 
-**Current state.** Each feature is a package with `src/routes.ts`,
-`src/routes/*.tsx` and, where it has data, `*.server.ts`. `app-shell` mounts
-the modules and chooses their URL prefixes. Two rules carry most of the value:
-
-1. **No imports between modules.** Composition happens in the app. Enforced by
-   [T3](#t3--import-boundaries).
-2. **No feature-level barrel.** A module exposes only its `./routes` entry.
-   `libs/ui/src/index.ts` is a barrel on purpose: a published package's entry
-   point is a public API.
+**Current state.** Both apps have a structure inspired by feature-sliced design. A feature used by two
+apps is a package, such as `libs/feature-video-editor`. This replaced the earlier
+`modules/*` packages and `libs/shell`, which only `app-shell` could use because they
+depended on its router and server. See
+[docs/architecture.md](../docs/architecture.md).
 
 **Remaining work.** None.
 
@@ -120,11 +108,10 @@ releases, so nothing reads the commit messages.
 
 `Decision: ADOPT (modified)` · **Done** · Ref: [project-structure.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md#unidirectional-codebase)
 
-**Current state.** `.dependency-cruiser.cjs` lists what each layer may import
-and rejects any other workspace import. It also limits what a module's
-`routes.ts` may import and which files may import `*.server.ts`.
-`pnpm lint:boundaries` runs in CI. The full table is under *Import boundaries*
-in `AGENTS.md`.
+**Current state.** `.dependency-cruiser.cjs` enforces the layers, slices, segments
+and public files of [docs/architecture.md](../docs/architecture.md), and limits
+which files may import `*.server.ts`. `pnpm lint:boundaries` runs in CI. The other
+rules are under *Import boundaries* in `AGENTS.md`.
 
 **Known limit.** The `*.server.ts` check is per file, so it cannot tell a loader
 from a component in the same route file.
@@ -181,10 +168,10 @@ global client store, and a native form posting to an action is the idiom.
 
 ### T6 — Error handling
 
-`Decision: OPEN` · Ref: [error-handling.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/error-handling.md)
+`Decision: DEFER` · Ref: [error-handling.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/error-handling.md)
 
 **Current state.**
-- `libs/shell` has the root `ErrorBoundary`. Chat, settings and translate have
+- `app/root.tsx` has the root `ErrorBoundary`. Chat, settings and translate have
   their own. Settings' boundary shows its "could not be saved" message for any
   error, including unexpected ones. The video editor has none, so a failed load
   of its chunk reaches the root boundary.
@@ -202,7 +189,7 @@ global client store, and a native form posting to an action is the idiom.
   video editor, so a failed chunk degrades one panel instead of the page. It
   needs a reset that actually retries.
 - **Make settings' boundary rethrow** what it does not handle, as `AGENTS.md`
-  requires of modules.
+  requires of pages.
 - **An `ErrorFallback` component in `libs/ui`**, taking `error` and `onReset`
   props and knowing nothing about routing (D6).
 - **Specs** that render a throwing child and assert on the fallback.
@@ -219,7 +206,7 @@ or timers. The reporting seam has to cover those separately.
 
 ### T7 — Security: authentication and authorization
 
-`Decision: OPEN` · Ref: [security.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/security.md)
+`Decision: DEFER` · Ref: [security.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/security.md)
 
 **Current state.** `apps/app-shell/app/security.server.ts` sets a nonce-based
 Content-Security-Policy in production, plus `X-Content-Type-Options`,
@@ -260,7 +247,7 @@ Renovate.
 If a module ever renders user-supplied HTML or markdown, sanitize it first.
 
 **Open questions.**
-- Does auth live in `libs/shell` or its own `libs/auth`?
+- Which slices does auth need? Probably `entities/user` and a login page.
 - `Secure` requires HTTPS, and the preferences cookie leaves it off because the
   server may sit behind a plain-HTTP proxy. How should the session cookie be
   configured for local production runs?
@@ -269,7 +256,7 @@ If a module ever renders user-supplied HTML or markdown, sanitize it first.
 
 ### T8 — Performance
 
-`Decision: OPEN` · Ref: [performance.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/performance.md)
+`Decision: DEFER` · Ref: [performance.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/performance.md)
 
 **Current state.**
 - Framework mode splits code per route.
@@ -303,24 +290,20 @@ If a module ever renders user-supplied HTML or markdown, sanitize it first.
 
 ### T9 — Testing
 
-`Decision: OPEN` · Ref: [testing.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/testing.md)
+`Decision: ADOPT (modified)` · **Done** · Ref: [testing.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/testing.md)
 
 **Current state.**
-- Module routes are integration-tested with `createRoutesStub`, and their
+- Page routes are integration-tested with `createRoutesStub`, and their
   loaders and actions by calling them directly.
-- Playwright covers each module's main flow, server HTML with JavaScript
+- Playwright covers each page's main flow, server HTML with JavaScript
   disabled, hydration, and the production server's behavior.
 - Storybook is the visual check for `libs/ui`.
-- `pnpm test:coverage` writes one report for every workspace, but there are no
-  thresholds and CI does not measure coverage.
+- CI runs `pnpm test:coverage`, which fails below 85% for statements, branches,
+  functions or lines. One threshold covers the whole repo: the packages are
+  small, so a few lines would swing a threshold per package.
 
-**Remaining work.**
-- Coverage: set thresholds and run it in CI.
-- Login and permission flows in the e2e suite, if [T7](#t7--security-authentication-and-authorization)
-  is adopted.
-
-**Open questions.**
-- One threshold for the whole repo, or one per package?
+**Remaining work.** None. Login and permission flows join the e2e suite if
+[T7](#t7--security-authentication-and-authorization) is picked up.
 
 ---
 
@@ -349,18 +332,15 @@ installed.
 
 ### T11 — Deployment, CI and docs
 
-`Decision: OPEN` · Ref: [deployment.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/deployment.md)
+`Decision: ADOPT (modified)` · **Docs done, deployment open** · Ref: [deployment.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/deployment.md)
 
 **Current state.** `build.yml` runs build, type checks, lint, import boundaries,
-unit tests and e2e. `release.yml` handles Changesets. The README and `AGENTS.md`
-describe the architecture and how to build and run the production server. There
+unit tests with coverage thresholds, and e2e. `release.yml` handles Changesets. `docs/architecture.md`
+describes the architecture, and the README how to build and run the production server. There
 is no deploy step; [deploy.md](./deploy.md) tracks the choice of host.
 
 **Remaining work.**
-- CI steps for the topics that are adopted: library size budget
-  ([T8](#t8--performance)), coverage ([T9](#t9--testing)).
-- `docs/architecture.md`: a short map from each convention here to its
-  bulletproof-react chapter, including what was dropped and why.
+- A CI step for the library size budget, if [T8](#t8--performance) is adopted.
 - Keep the README and `AGENTS.md` current as each topic lands.
 
 **Open questions.**
@@ -375,10 +355,10 @@ is no deploy step; [deploy.md](./deploy.md) tracks the choice of host.
 | --- | --- | --- |
 | **1** (done) | Decide D6, D7, and the `DROP` recommendations in [T4](#t4--api-layer) and [T5](#t5--state-management) | No code needed, and they settle what the later steps cover. |
 | **2** (done) | [T2](#t2--project-standards) hooks and commit rules; `pnpm audit` from [T7](#t7--security-authentication-and-authorization) | Small and independent. |
-| **3** | [T6](#t6--error-handling) errors, with `ErrorFallback` from [T10](#t10--components-and-styling) | Auth adds new ways to fail, so the fallbacks come first. |
-| **4** | [T7](#t7--security-authentication-and-authorization) session, route protection, authorization | The largest piece. |
-| **5** | [T8](#t8--performance) analysis and size budget; [T9](#t9--testing) coverage | Set limits once the code they measure has settled. |
-| **6** | [T11](#t11--deployment-ci-and-docs) `docs/architecture.md` | Last, so it describes what was built. |
+| **3** (deferred) | [T6](#t6--error-handling) errors, with `ErrorFallback` from [T10](#t10--components-and-styling) | Auth adds new ways to fail, so the fallbacks come first. |
+| **4** (deferred) | [T7](#t7--security-authentication-and-authorization) session, route protection, authorization | The largest piece. |
+| **5** (T9 done, T8 deferred) | [T8](#t8--performance) analysis and size budget; [T9](#t9--testing) coverage | Set limits once the code they measure has settled. |
+| **6** (done) | [T11](#t11--deployment-ci-and-docs) `docs/architecture.md` | Last, so it describes what was built. |
 
 Steps 2 to 5 can each ship on their own.
 

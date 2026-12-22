@@ -1,9 +1,14 @@
+import { basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, test } from '@playwright/test'
+import { editorChunks } from './client-build'
 import { trackConsoleProblems, trackDocumentLoads } from './helpers'
 
 const sample = fileURLToPath(new URL('./fixtures/sample.webm', import.meta.url))
-const editorChunk = /\/assets\/Editor-[\w-]+\.js$/
+
+function isEditorChunk(url: string) {
+  return editorChunks().some((path) => url.endsWith(`/${basename(path)}`))
+}
 
 test.describe('with JavaScript disabled', () => {
   test.use({ javaScriptEnabled: false })
@@ -37,7 +42,7 @@ test('the editor loads after hydration, in its own chunk', async ({ page }) => {
   const problems = trackConsoleProblems(page)
   const chunks: string[] = []
   page.on('request', (request) => {
-    if (editorChunk.test(request.url())) chunks.push(request.url())
+    if (isEditorChunk(request.url())) chunks.push(request.url())
   })
 
   await page.goto('/video-editor')
@@ -77,7 +82,7 @@ test('other pages never fetch the editor', async ({ page }) => {
     await page.waitForLoadState('networkidle')
   }
 
-  expect(fetched.filter((url) => editorChunk.test(url))).toEqual([])
+  expect(fetched.filter(isEditorChunk)).toEqual([])
 })
 
 test('reaching the editor from another page loads it without a page load', async ({

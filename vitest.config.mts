@@ -5,7 +5,7 @@ import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 
 // Found by glob so that a new workspace's specs can never be left out.
-const workspaces = globSync('{apps,libs,modules}/*/package.json', {
+const workspaces = globSync('{apps,libs}/*/package.json', {
   cwd: import.meta.dirname,
 }).map((file) => path.dirname(file))
 
@@ -26,8 +26,16 @@ export default defineConfig({
     })),
     coverage: {
       provider: 'v8',
-      include: ['{apps,libs,modules}/*/{src,app}/**/*.{ts,tsx}'],
-      exclude: ['**/*.spec.{ts,tsx}', '**/*.d.ts', 'libs/ui/src/index.ts'],
+      include: ['{apps,libs}/*/{src,app}/**/*.{ts,tsx}'],
+      exclude: [
+        '**/*.spec.{ts,tsx}',
+        '**/*.d.ts',
+        'libs/ui/src/index.ts',
+        // Run only by the build and by the browser; the e2e suites cover them.
+        '**/routes.ts',
+        'apps/app-vite/src/app/main.tsx',
+      ],
+      thresholds: { statements: 85, branches: 85, functions: 85, lines: 85 },
     },
   },
 })

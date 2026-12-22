@@ -1,29 +1,155 @@
-// Each layer lists what it may import (`pathNot`); any other workspace code is
-// an error. A new top-level folder needs its own rule and must be added to
-// `workspace` and to the `lint:boundaries` script.
-const workspace = '^(apps|libs|modules|configs)/'
+// Inspired by feature-sliced design. Layers from lowest to highest: code may import from
+// its own slice and from the layers below it. `app` is on top: the files that
+// sit directly in `apps/x/app` (app-shell) or in `apps/x/src/app` (app-vite).
+// See docs/architecture.md.
+const workspace = '^(apps|libs|configs)/'
+const root = '^apps/[^/]+/(?:app|src)'
+
+// `at` matches the layer. `slice` matches one slice in it, up to the folder that
+// holds its segments. A lib belongs to the layer that its name starts with.
+const layers = [
+  { name: 'shared', at: `(?:${root}/shared|^libs/ui)/` },
+  {
+    name: 'entities',
+    lib: 'entity',
+    at: `(?:${root}/entities|^libs/entity-[^/]+)/`,
+    slice: `(?:${root}/entities/[^/]+|^libs/entity-[^/]+/src)/`,
+  },
+  {
+    name: 'features',
+    lib: 'feature',
+    at: `(?:${root}/features|^libs/feature-[^/]+)/`,
+    slice: `(?:${root}/features/[^/]+|^libs/feature-[^/]+/src)/`,
+  },
+  {
+    name: 'pages',
+    at: `${root}/pages/`,
+    slice: `${root}/pages/[^/]+/`,
+    // React Router's config for the page, instead of an index.
+    entry: 'routes\\.ts',
+  },
+]
+const sliced = layers.filter(({ slice }) => slice)
+
+const publicFiles = ({ slice, entry }) =>
+  `${slice}(?:index(?:\\.server)?\\.ts${entry ? `|${entry}` : ''})$`
+
+// Files outside a segment (`ui`, `model`, `api`, `lib`, `config`), other than a
+// slice's public files and `__tests__`.
+const misplaced = {
+  path: sliced.map(({ at }) => at),
+  pathNot: [
+    ...sliced.map(
+      ({ slice }) => `${slice}(?:ui|model|api|lib|config|__tests__)/`
+    ),
+    ...sliced.map(publicFiles),
+    '^libs/[^/]+/test/',
+  ],
+}
+
+// Folders that are not a layer, in an app or in libs.
+const unknownLayer = {
+  path: [
+    '^apps/[^/]+/app/(?!(?:pages|features|entities|shared|__tests__)/)[^/]+/',
+    '^apps/[^/]+/src/(?!(?:app|pages|features|entities|shared)/)',
+    '^libs/(?!ui/|feature-|entity-)',
+  ],
+}
+
+// A file is reported whether it imports, is imported, or neither.
+const forbidFiles = (name, comment, files) => [
+  { name, comment, severity: 'error', from: files, to: {} },
+  { name, comment, severity: 'error', from: {}, to: files },
+  {
+    name,
+    comment,
+    severity: 'error',
+    from: { ...files, orphan: true },
+    to: {},
+  },
+]
 
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
+    ...layers.map(({ name, at }, index) => ({
+      name: `${name}-may-only-import-lower-layers`,
+      severity: 'error',
+      from: { path: at },
+      to: {
+        path: workspace,
+        pathNot: [
+          ...layers.slice(0, index + 1).map((layer) => layer.at),
+          '^configs/',
+        ],
+      },
+    })),
+    ...sliced.map(({ name, at, lib }) => ({
+      name: `${name}-may-not-import-each-other`,
+      comment:
+        'Compose slices in a higher layer, or move the shared part down.',
+      severity: 'error',
+      from: {
+        path: `^(apps/[^/]+/(?:app|src)/${name}/[^/]+${lib ? `|libs/${lib}-[^/]+` : ''})/`,
+      },
+      to: { path: at, pathNot: '^$1/' },
+    })),
+    ...sliced.map((layer) => ({
+      name: `${layer.name}-only-through-their-public-files`,
+      comment: 'Import index.ts, or index.server.ts for server code.',
+      severity: 'error',
+      from: { pathNot: layer.at },
+      to: { path: layer.at, pathNot: publicFiles(layer) },
+    })),
     {
-      name: 'apps-may-only-import-self-modules-libs-configs',
+      name: 'ui-only-through-its-public-files',
+      severity: 'error',
+      from: { pathNot: '^libs/ui/' },
+      to: {
+        path: '^libs/ui/',
+        pathNot: '^libs/ui/src/(index\\.ts|styles\\.css)$',
+      },
+    },
+    ...forbidFiles(
+      'slice-files-belong-in-a-segment',
+      'Put the file in ui/, model/, api/, lib/ or config/.',
+      misplaced
+    ),
+    ...forbidFiles(
+      'folders-must-be-a-known-layer',
+      'Apps: pages, features, entities, shared. Libs: ui, feature-*, entity-*.',
+      unknownLayer
+    ),
+    ...forbidFiles(
+      'specs-belong-in-tests-folder',
+      'Put the spec in a __tests__ folder next to the code it tests.',
+      { path: '\\.spec\\.tsx?$', pathNot: '/__tests__/[^/]+$' }
+    ),
+    {
+      name: 'apps-may-not-import-each-other',
+      comment: 'Share between apps through libs/.',
       severity: 'error',
       from: { path: '^apps/([^/]+)/' },
-      to: { path: workspace, pathNot: '^(apps/$1|modules|libs|configs)/' },
+      to: { path: '^apps/', pathNot: '^apps/$1/' },
     },
     {
-      name: 'modules-may-only-import-self-libs-configs',
-      comment: 'Share between modules through libs/ or the URL.',
-      severity: 'error',
-      from: { path: '^modules/([^/]+)/' },
-      to: { path: workspace, pathNot: '^(modules/$1|libs|configs)/' },
-    },
-    {
-      name: 'libs-may-only-import-libs-configs',
+      name: 'libs-may-not-import-apps',
       severity: 'error',
       from: { path: '^libs/' },
-      to: { path: workspace, pathNot: '^(libs|configs)/' },
+      to: { path: '^apps/' },
+    },
+    {
+      name: 'libs-may-not-use-a-router-or-server-code',
+      comment:
+        'Every app must be able to use a lib. Take data and callbacks as props.',
+      severity: 'error',
+      from: { path: '^libs/' },
+      to: {
+        path: [
+          'node_modules/(@react-router/|react-router/)',
+          '\\.server\\.tsx?$',
+        ],
+      },
     },
     {
       name: 'ui-may-only-import-self-configs',
@@ -39,11 +165,11 @@ module.exports = {
       to: { path: workspace, pathNot: '^configs/' },
     },
     {
-      name: 'module-routes-config-may-only-import-react-router-dev',
+      name: 'page-routes-config-may-only-import-react-router-dev',
       comment:
         'routes.ts runs in Node when the app builds, so it imports no components or browser code.',
       severity: 'error',
-      from: { path: '^modules/[^/]+/src/routes\\.ts$' },
+      from: { path: `${root}/pages/[^/]+/routes\\.ts$` },
       to: { pathNot: 'node_modules/@react-router/dev/' },
     },
     {
@@ -54,8 +180,8 @@ module.exports = {
         pathNot: [
           '\\.server\\.tsx?$',
           '\\.spec\\.tsx?$',
-          '^modules/[^/]+/src/routes/',
-          '^apps/app-shell/app/(routes/|root\\.tsx$)',
+          '\\.route\\.tsx?$',
+          '^apps/app-shell/app/root\\.tsx$',
         ],
       },
       to: { path: '\\.server\\.tsx?$' },
@@ -80,7 +206,8 @@ module.exports = {
     },
     doNotFollow: { path: 'node_modules' },
     exclude: {
-      path: '(^|/)(dist|build|\\.react-router|storybook-static|e2e-report|e2e-results)/',
+      // Only our own build output: npm packages are resolved into their `dist`.
+      path: '^(apps|libs|configs)/[^/]+/(dist|build|\\.react-router|storybook-static|e2e-report|e2e-results)/',
     },
   },
 }

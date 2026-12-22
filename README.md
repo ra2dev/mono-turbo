@@ -1,8 +1,9 @@
 # ts-monorepo-starter
 
 A Turborepo + pnpm workspace template: **one shared React component library
-consumed by a Vite app and by a server-rendered shell app that composes feature
-modules**, plus a Storybook that documents it.
+and one shared feature, consumed by a Vite app and by a server-rendered React
+Router app**, plus a Storybook that documents the library. The apps have a
+structure [inspired by feature-sliced design](./docs/architecture.md), enforced by lint.
 
 The point of this repo is the plumbing — shared configs, a CSS-modules library
 build that is reproducible across machines, catalog-pinned versions, and a CI
@@ -28,7 +29,8 @@ pnpm dev        # runs the app and Storybook at once
 | `@repo/app-vite` | http://localhost:5173 |
 | `@repo/docs-storybook` | http://localhost:6006 |
 
-Both render `Button`, `Card` and `Input` from `@repo/ui`.
+Both render `Button`, `Card` and `Input` from `@repo/ui`. `app-vite` also renders the
+shared video editor.
 
 ## Workspaces
 
@@ -37,12 +39,8 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 | `@repo/ui` | `libs/ui` | The shared component library. The only publishable package. |
 | `@repo/app-vite` | `apps/app-vite` | Vite app. Owns the Playwright e2e suite. |
 | `@repo/docs-storybook` | `apps/docs-storybook` | Storybook for `@repo/ui`. |
-| `@repo/shell` | `libs/shell` | Document, navigation, error pages and the theme/language preferences of the shell app. |
-| `@repo/mod-chat` | `modules/chat` | Chat: nested routes, server data, 404s, a message action. |
-| `@repo/mod-translate` | `modules/translate` | Translate: the state is in the URL, so a shared link renders its result on the server. |
-| `@repo/mod-video-editor` | `modules/video-editor` | Video editor: the server renders a placeholder, the editor loads after hydration in its own chunk. |
-| `@repo/mod-settings` | `modules/settings` | Settings: a form that works without JavaScript and restyles the whole document. |
-| `@repo/app-shell` | `apps/app-shell` | The shell plus its modules as one server-rendered React Router app (`ssr: true`), served by a Node server. |
+| `@repo/feature-video-editor` | `libs/feature-video-editor` | A video trimmer that both apps use. |
+| `@repo/app-shell` | `apps/app-shell` | A server-rendered React Router app (`ssr: true`), served by a Node server. |
 | `@repo/typescript-config` | `configs/typescript-config` | `base` / `react-library` / `react-app` tsconfig presets. |
 | `@repo/vite-config` | `configs/vite-config` | Shared Vite config. |
 | `@repo/playwright-config` | `configs/playwright-config` | Playwright config factory. |
@@ -50,15 +48,15 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 ## Shell app
 
 One React Router app renders the first page of every request on the server,
-then navigates in the browser. Each module exports its own route config
-(`modules/<name>/src/routes.ts`); `apps/app-shell/app/routes.ts` mounts it under
-a URL prefix with `prefix()`. Modules never pick their own prefix, never import
-each other, and keep data access in `*.server.ts` files that React Router keeps
-out of the browser bundle. All data is mocked, so no external service is needed.
+then navigates in the browser. Each page exports its own route config
+(`app/pages/<name>/routes.ts`); `app/routes.ts` mounts it under a URL prefix. Pages
+never import each other, and keep data access in `*.server.ts` files that React
+Router keeps out of the browser bundle. All data is mocked, so no external
+service is needed.
 
-| Module | URL | What it shows |
+| Page | URL | What it shows |
 |---|---|---|
-| Chat | `/chat`, `/chat/:conversationId` | Nested routes, server data, 404 rendered by the module |
+| Chat | `/chat`, `/chat/:conversationId` | Nested routes, server data, 404 rendered by the page |
 | Translate | `/translate?text=hello&from=en&to=de` | State in the URL: a shared link renders on the server |
 | Video editor | `/video-editor` | Placeholder on the server; the editor loads after hydration |
 | Settings | `/settings` | Theme and language in a cookie, applied on the first render |
@@ -106,11 +104,11 @@ All root scripts fan out through Turbo, except `test`, `lint`, `format`,
 pnpm build          # turbo build
 pnpm dev            # turbo dev (persistent)
 pnpm test           # vitest run — every workspace, from one root config
-pnpm test:coverage  # the same with one coverage report
+pnpm test:coverage  # the same with one coverage report; fails below 85%
 pnpm test:e2e       # turbo test:e2e — Playwright
 pnpm check-types    # tsc --noEmit per package (turbo), then the root config
 pnpm lint           # biome check .
-pnpm lint:boundaries # dependency-cruiser — import rules between layers
+pnpm lint:boundaries # dependency-cruiser — rules for layers and slices
 pnpm lint:deps      # knip — unused and undeclared dependencies
 pnpm format         # biome check --write .
 pnpm clean          # turbo clean && rm -rf .turbo
@@ -127,7 +125,7 @@ Single test file / single case:
 
 ```bash
 pnpm test --project libs/ui          # one workspace, by its directory
-pnpm test libs/ui/src/components/Button/button.spec.tsx
+pnpm test libs/ui/src/components/Button/__tests__/button.spec.tsx
 pnpm test --project libs/ui -t 'defaults to type'
 ```
 
@@ -143,6 +141,10 @@ pnpm changeset        # describe your change
 On `master`, CI opens a "Version Packages" PR. Merging it publishes.
 
 ## Why this structure
+
+**Code has one place to go.** Apps are split into layers and slices, and a lint rule
+rejects an import that breaks them. Code moves to `libs/` only when a second app
+needs it. See [docs/architecture.md](./docs/architecture.md).
 
 **Versions live in one place.** `pnpm-workspace.yaml` declares a `catalog:`, and
 every workspace writes `"react": "catalog:"` instead of a range. It is not
