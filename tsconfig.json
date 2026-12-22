@@ -4,5 +4,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["*.config.mts"]
+  "include": ["*.config.mts", "vitest.setup.ts"]
 }

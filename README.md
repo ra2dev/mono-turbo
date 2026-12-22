@@ -45,7 +45,6 @@ Both render `Button`, `Card` and `Input` from `@repo/ui`.
 | `@repo/app-shell` | `apps/app-shell` | The shell plus its modules as one server-rendered React Router app (`ssr: true`), served by a Node server. |
 | `@repo/typescript-config` | `configs/typescript-config` | `base` / `react-library` / `react-app` tsconfig presets. |
 | `@repo/vite-config` | `configs/vite-config` | Shared Vite config. |
-| `@repo/vitest-config` | `configs/vitest-config` | Shared Vitest config + Testing Library setup. |
 | `@repo/playwright-config` | `configs/playwright-config` | Playwright config factory. |
 
 ## Shell app

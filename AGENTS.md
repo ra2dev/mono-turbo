@@ -41,7 +41,7 @@ Workspace names: `@repo/app-vite`, `@repo/docs-storybook`, `@repo/ui`,
 `@repo/shell`, `@repo/mod-chat`, `@repo/mod-settings`, `@repo/mod-translate`,
 `@repo/mod-video-editor` and `@repo/app-shell` (see *Shell and modules*
 below), plus `@repo/typescript-config`, `@repo/vite-config`,
-`@repo/vitest-config`, `@repo/playwright-config`.
+`@repo/playwright-config`.
 
 ### Tests
 
@@ -50,6 +50,11 @@ a Vitest project of every workspace in `apps/`, `libs/` and `modules/`, named by
 its directory, so a new workspace needs no test config or `test` script. Module route modules
 are tested with `createRoutesStub`, and their loaders and actions by calling
 them directly.
+
+The root `vitest.setup.ts` registers jest-dom matchers *and* an explicit Testing
+Library `cleanup()`. The cleanup is required because Vitest runs with
+`globals: false`, so RTL does not auto-register it; without it renders leak
+between tests.
 
 ```bash
 pnpm test                                    # all workspaces
@@ -97,12 +102,6 @@ Consumed as workspace packages rather than copied per app:
   **workspace `paths`** — see *Module resolution* below.
 - `@repo/vite-config` — a `defineConfig` object apps merge into their own. No
   aliases of its own; `vite-tsconfig-paths` reads the consumer's tsconfig.
-- `@repo/vitest-config` — jsdom + React SWC + `vite-tsconfig-paths`, extended by
-  the root `vitest.config.mts` for every workspace,
-  and `setup.ts`, which registers jest-dom matchers *and* an explicit Testing
-  Library `cleanup()`. The cleanup is required because Vitest runs with
-  `globals: false`, so RTL does not auto-register it; without it renders leak
-  between tests.
 - `@repo/playwright-config` — a factory `({ basePath, port }) => config`.
 
 ### `libs/ui`
@@ -244,7 +243,8 @@ runs `react-router-serve ./build/server/index.js`.
 ### Turbo pipeline
 
 `build` and `check-types` `dependsOn: ["^build"]`; the root `check-types` script
-then runs `tsc` on the root `tsconfig.json`, which covers `vitest.config.mts`; `test:e2e` also
+then runs `tsc` on the root `tsconfig.json`, which covers `vitest.config.mts` and
+`vitest.setup.ts`; `test:e2e` also
 depends on the app's own `build`, because `app-shell` is tested as built. No
 consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
 the publishable artifact is built and exercised on every run.

@@ -1,5 +1,7 @@
 import { globSync } from 'node:fs'
 import path from 'node:path'
+import react from '@vitejs/plugin-react-swc'
+import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
 
 // Found by glob so that a new workspace's specs can never be left out.
@@ -8,10 +10,17 @@ const workspaces = globSync('{apps,libs,modules}/*/package.json', {
 }).map((file) => path.dirname(file))
 
 export default defineConfig({
+  // `tsconfigPaths` reads the tsconfig in each project's own root, so tests and
+  // `check-types` agree on which files they load.
+  plugins: [react(), tsconfigPaths()],
   test: {
+    environment: 'jsdom',
+    include: ['{src,app}/**/*.spec.{ts,tsx}'],
+    // Absolute, because a relative path would resolve against each project's root.
+    setupFiles: [path.join(import.meta.dirname, 'vitest.setup.ts')],
+    restoreMocks: true,
     projects: workspaces.map((root) => ({
-      extends: './configs/vitest-config/vitest.config.ts',
-      // `tsconfigPaths` in the shared config reads the tsconfig in this root.
+      extends: true,
       root,
       test: { name: root },
     })),
