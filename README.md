@@ -100,8 +100,8 @@ performance budget (LCP, INP and script size per route); see `AGENTS.md`.
 
 ## Commands
 
-All root scripts fan out through Turbo, except `test`, `lint`, `format` and
-`lint:boundaries`, which run across the whole repo in one pass.
+All root scripts fan out through Turbo, except `test`, `lint`, `format`,
+`lint:boundaries` and `lint:deps`, which run across the whole repo in one pass.
 
 ```bash
 pnpm build          # turbo build
@@ -112,6 +112,7 @@ pnpm test:e2e       # turbo test:e2e — Playwright
 pnpm check-types    # tsc --noEmit per package (turbo), then the root config
 pnpm lint           # biome check .
 pnpm lint:boundaries # dependency-cruiser — import rules between layers
+pnpm lint:deps      # knip — unused and undeclared dependencies
 pnpm format         # biome check --write .
 pnpm clean          # turbo clean && rm -rf .turbo
 ```

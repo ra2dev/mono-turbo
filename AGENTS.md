@@ -17,15 +17,16 @@ features. Vite is the only app toolchain.
 Requires Node >= 24 and pnpm 11 (`packageManager` is pinned; `corepack enable`
 picks it up).
 
-Root scripts fan out through Turbo — except `test`, `lint`, `format` and
-`lint:boundaries`, which run over the whole repo in a single pass rather than
-per package.
+Root scripts fan out through Turbo — except `test`, `lint`, `format`,
+`lint:boundaries` and `lint:deps`, which run over the whole repo in a single
+pass rather than per package.
 
 ```bash
 pnpm build / dev / test:e2e / check-types / clean   # turbo
 pnpm test          # vitest run, every workspace
 pnpm lint          # biome check .
 pnpm lint:boundaries   # dependency-cruiser, import rules between layers
+pnpm lint:deps         # knip, unused and undeclared dependencies
 pnpm format        # biome check --write .
 ```
 
@@ -247,8 +248,8 @@ then runs `tsc` on the root `tsconfig.json`, which covers `vitest.config.mts`; `
 depends on the app's own `build`, because `app-shell` is tested as built. No
 consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
 the publishable artifact is built and exercised on every run.
-`build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `test`, `lint`, `format` and
-`lint:boundaries` are deliberately *not* turbo tasks.
+`build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `test`, `lint`, `format`,
+`lint:boundaries` and `lint:deps` are deliberately *not* turbo tasks.
 
 ### Lint and format
 
@@ -280,6 +281,14 @@ and other server files. That check is per file: it cannot tell a loader from a
 component in the same route file. A new top-level folder is not covered until
 it is added to the config and the script.
 
+### Dependencies
+
+`pnpm lint:deps` (Knip, `--dependencies`) fails on a dependency that its
+workspace does not use, an undeclared import or binary, and an unused `catalog:`
+entry. Remove or declare the dependency rather than ignoring it. An import that
+only the root `package.json` declares passes. Unused files and exports are not
+checked.
+
 ### Releases
 
 Changesets. `@repo/ui` is the only versioned package; the apps are listed under
@@ -288,7 +297,7 @@ Changesets. `@repo/ui` is the only versioned package; the apps are listed under
 ## CI
 
 `.github/workflows/build.yml` runs on PRs with two jobs: `verify` (build,
-check-types, lint, import boundaries, test) and `e2e` (Playwright, with a browser cache keyed on
+check-types, lint, import boundaries, dependencies, test) and `e2e` (Playwright, with a browser cache keyed on
 the Playwright version; it uploads both `apps/app-vite/e2e-report` and
 `apps/app-shell/e2e-report`). Node 24, pnpm from `packageManager`,
 `pnpm install --frozen-lockfile`.

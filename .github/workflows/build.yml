@@ -29,6 +29,8 @@ jobs:
         run: pnpm lint
       - name: Lint import boundaries
         run: pnpm lint:boundaries
+      - name: Lint dependencies
+        run: pnpm lint:deps
       - name: Test
         run: pnpm test
 

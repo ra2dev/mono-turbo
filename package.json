@@ -6,6 +6,7 @@
     "dev": "turbo dev",
     "lint": "biome check .",
     "lint:boundaries": "depcruise apps libs modules configs",
+    "lint:deps": "knip --dependencies",
     "format": "biome check --write .",
     "check-types": "turbo check-types && tsc --noEmit",
     "test": "vitest run",
