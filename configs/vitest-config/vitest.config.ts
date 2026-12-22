@@ -7,19 +7,19 @@ import { defineConfig } from 'vitest/config'
 const here = path.dirname(fileURLToPath(import.meta.url))
 
 /**
- * Base Vitest config for React packages.
+ * Vitest config of every workspace. The root `vitest.config.mts` extends it once
+ * per workspace, with that workspace as `root`.
  *
- * Test config only; build config lives in `@repo/vite-config`. Consumers merge
- * this and may add their own `setupFiles`.
+ * Test config only; build config lives in `@repo/vite-config`.
  *
- * `tsconfigPaths` resolves `@repo/ui` from the consuming package's own
+ * `tsconfigPaths` resolves `@repo/ui` from the workspace's own
  * `tsconfig.json`, so tests and `check-types` agree on which files they load.
  */
 export default defineConfig({
   plugins: [react(), tsconfigPaths()],
   test: {
     environment: 'jsdom',
-    include: ['src/**/*.spec.{ts,tsx}'],
+    include: ['{src,app}/**/*.spec.{ts,tsx}'],
     setupFiles: [path.join(here, 'setup.ts')],
     restoreMocks: true,
   },

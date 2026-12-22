@@ -5,9 +5,11 @@
     "build": "turbo build",
     "dev": "turbo dev",
     "lint": "biome check .",
+    "lint:boundaries": "depcruise apps libs modules configs",
     "format": "biome check --write .",
-    "check-types": "turbo check-types",
-    "test": "turbo test",
+    "check-types": "turbo check-types && tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
     "test:e2e": "turbo test:e2e",
     "clean": "turbo clean && rm -rf .turbo",
     "changeset": "changeset",
@@ -16,8 +18,14 @@
   "devDependencies": {
     "@biomejs/biome": "^2.5.8",
     "@changesets/cli": "^3.0.0",
+    "@types/node": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "dependency-cruiser": "^18.9.1",
+    "jsdom": "catalog:",
+    "knip": "^6.57.0",
     "turbo": "^2.10.10",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   },
   "packageManager": "pnpm@11.22.0",
   "engines": {

@@ -10,7 +10,6 @@
     "start": "react-router-serve ./build/server/index.js",
     "check-types": "react-router typegen && tsc --noEmit",
     "clean": "rm -rf build .react-router .turbo e2e-report e2e-results",
-    "test": "vitest run",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -31,11 +30,9 @@
     "@react-router/dev": "catalog:",
     "@repo/playwright-config": "workspace:*",
     "@repo/typescript-config": "workspace:*",
-    "@repo/vitest-config": "workspace:*",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vite-tsconfig-paths": "catalog:",

@@ -6,8 +6,7 @@
   "type": "module",
   "scripts": {
     "check-types": "tsc --noEmit",
-    "clean": "rm -rf .turbo",
-    "test": "vitest run"
+    "clean": "rm -rf .turbo"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
@@ -16,10 +15,8 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
-    "@repo/vitest-config": "workspace:*",
     "@testing-library/jest-dom": "catalog:",
     "@types/react": "catalog:",
-    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

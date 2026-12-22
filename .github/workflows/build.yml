@@ -27,6 +27,8 @@ jobs:
         run: pnpm check-types
       - name: Lint
         run: pnpm lint
+      - name: Lint import boundaries
+        run: pnpm lint:boundaries
       - name: Test
         run: pnpm test
 

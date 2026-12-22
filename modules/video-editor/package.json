@@ -9,8 +9,7 @@
   },
   "scripts": {
     "check-types": "tsc --noEmit",
-    "clean": "rm -rf .turbo",
-    "test": "vitest run"
+    "clean": "rm -rf .turbo"
   },
   "dependencies": {
     "@repo/ui": "workspace:*",
@@ -21,14 +20,12 @@
   "devDependencies": {
     "@react-router/dev": "catalog:",
     "@repo/typescript-config": "workspace:*",
-    "@repo/vitest-config": "workspace:*",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "jsdom": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

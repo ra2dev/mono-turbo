@@ -17,12 +17,15 @@ features. Vite is the only app toolchain.
 Requires Node >= 24 and pnpm 11 (`packageManager` is pinned; `corepack enable`
 picks it up).
 
-Root scripts fan out through Turbo — except `lint` and `format`, which Biome
-runs over the whole repo in a single pass rather than per package.
+Root scripts fan out through Turbo — except `test`, `lint`, `format` and
+`lint:boundaries`, which run over the whole repo in a single pass rather than
+per package.
 
 ```bash
-pnpm build / dev / test / test:e2e / check-types / clean   # turbo
+pnpm build / dev / test:e2e / check-types / clean   # turbo
+pnpm test          # vitest run, every workspace
 pnpm lint          # biome check .
+pnpm lint:boundaries   # dependency-cruiser, import rules between layers
 pnpm format        # biome check --write .
 ```
 
@@ -41,16 +44,18 @@ below), plus `@repo/typescript-config`, `@repo/vite-config`,
 
 ### Tests
 
-**Vitest everywhere.** `libs/ui`, `libs/shell`, every `modules/*`, `apps/app-shell`
-and `apps/app-vite` each run `vitest run` against jsdom. Module route modules
+**Vitest everywhere**, against jsdom, from one root `vitest.config.mts`. It makes
+a Vitest project of every workspace in `apps/`, `libs/` and `modules/`, named by
+its directory, so a new workspace needs no test config or `test` script. Module route modules
 are tested with `createRoutesStub`, and their loaders and actions by calling
 them directly.
 
 ```bash
-pnpm test                                    # all packages, via turbo
-pnpm --filter @repo/ui test
-pnpm --filter @repo/ui exec vitest run src/components/Button/button.spec.tsx
-pnpm --filter @repo/ui exec vitest run -t 'defaults to type'
+pnpm test                                    # all workspaces
+pnpm test:coverage                           # one report for all of them
+pnpm test --project libs/ui
+pnpm test libs/ui/src/components/Button/button.spec.tsx
+pnpm test --project libs/ui -t 'defaults to type'
 ```
 
 E2E is Playwright, owned by `app-vite` (`e2e/**/*.e2e.{ts,tsx}`, Desktop Chrome
@@ -91,7 +96,8 @@ Consumed as workspace packages rather than copied per app:
   **workspace `paths`** — see *Module resolution* below.
 - `@repo/vite-config` — a `defineConfig` object apps merge into their own. No
   aliases of its own; `vite-tsconfig-paths` reads the consumer's tsconfig.
-- `@repo/vitest-config` — jsdom + React SWC + `vite-tsconfig-paths`,
+- `@repo/vitest-config` — jsdom + React SWC + `vite-tsconfig-paths`, extended by
+  the root `vitest.config.mts` for every workspace,
   and `setup.ts`, which registers jest-dom matchers *and* an explicit Testing
   Library `cleanup()`. The cleanup is required because Vitest runs with
   `globals: false`, so RTL does not auto-register it; without it renders leak
@@ -196,7 +202,7 @@ How each toolchain reads them:
 | React Router's `routes.ts` loader | package `exports` |
 
 To verify the wiring end to end, delete `libs/ui/dist` and run each app's
-`build` and `test` directly (bypassing turbo, so `^build` cannot restore it).
+`build` directly (bypassing turbo, so `^build` cannot restore it) and `pnpm test`.
 Everything must still pass; anything that fails was resolving through the
 `exports` map instead.
 
@@ -236,12 +242,13 @@ runs `react-router-serve ./build/server/index.js`.
 
 ### Turbo pipeline
 
-`build`, `check-types` and `test` `dependsOn: ["^build"]`; `test:e2e` also
+`build` and `check-types` `dependsOn: ["^build"]`; the root `check-types` script
+then runs `tsc` on the root `tsconfig.json`, which covers `vitest.config.mts`; `test:e2e` also
 depends on the app's own `build`, because `app-shell` is tested as built. No
 consumer needs `libs/ui/dist` to resolve any more, but the dependency stays so
 the publishable artifact is built and exercised on every run.
-`build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `lint`/`format` are deliberately *not* turbo
-tasks.
+`build.outputs` covers `dist/**`. `dev` is `cache: false` + `persistent`. `test`, `lint`, `format` and
+`lint:boundaries` are deliberately *not* turbo tasks.
 
 ### Lint and format
 
@@ -254,6 +261,25 @@ Biome has no type-aware rules; `check-types` (`tsc --noEmit` per package) covers
 that ground. The one suppression in the repo is `useMediaCaption` on the video
 editor's `<video>`: a file picked from the visitor's disk has no captions.
 
+### Import boundaries
+
+`pnpm lint:boundaries` (dependency-cruiser, `.dependency-cruiser.cjs`) fails on
+any workspace import that is not listed here, type-only imports included:
+
+| Layer | May import |
+| --- | --- |
+| `apps/x` | itself, `modules`, `libs`, `configs` |
+| `modules/x` | itself, `libs`, `configs` |
+| `libs/x` | `libs`, `configs` |
+| `libs/ui` | itself, `configs` (it is published) |
+| `configs/x` | `configs` |
+
+Also, a module's `routes.ts` may import only `@react-router/dev`, and
+`*.server.ts` files may be imported only by route files, `app/root.tsx`, specs
+and other server files. That check is per file: it cannot tell a loader from a
+component in the same route file. A new top-level folder is not covered until
+it is added to the config and the script.
+
 ### Releases
 
 Changesets. `@repo/ui` is the only versioned package; the apps are listed under
@@ -262,7 +288,7 @@ Changesets. `@repo/ui` is the only versioned package; the apps are listed under
 ## CI
 
 `.github/workflows/build.yml` runs on PRs with two jobs: `verify` (build,
-check-types, lint, test) and `e2e` (Playwright, with a browser cache keyed on
+check-types, lint, import boundaries, test) and `e2e` (Playwright, with a browser cache keyed on
 the Playwright version; it uploads both `apps/app-vite/e2e-report` and
 `apps/app-shell/e2e-report`). Node 24, pnpm from `packageManager`,
 `pnpm install --frozen-lockfile`.

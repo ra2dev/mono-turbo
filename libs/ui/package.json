@@ -30,8 +30,7 @@
   "scripts": {
     "build": "tsdown",
     "check-types": "tsc --noEmit",
-    "clean": "rm -rf dist .turbo",
-    "test": "vitest run"
+    "clean": "rm -rf dist .turbo"
   },
   "peerDependencies": {
     "react": ">=19",
@@ -42,17 +41,15 @@
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
-    "@tsdown/css": "^0.22.14",
+    "@tsdown/css": "^0.23.11",
+    "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "@vitejs/plugin-react-swc": "catalog:",
-    "@vitest/coverage-v8": "catalog:",
-    "jsdom": "catalog:",
     "postcss": "^8.5.26",
     "postcss-modules": "^9.0.1",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "tsdown": "^0.22.14",
+    "tsdown": "^0.23.11",
     "typescript": "catalog:",
     "vite": "catalog:",
     "vitest": "catalog:"

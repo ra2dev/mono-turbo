@@ -100,16 +100,18 @@ performance budget (LCP, INP and script size per route); see `AGENTS.md`.
 
 ## Commands
 
-All root scripts fan out through Turbo, except `lint` / `format`, which Biome
-runs across the whole repo in one pass.
+All root scripts fan out through Turbo, except `test`, `lint`, `format` and
+`lint:boundaries`, which run across the whole repo in one pass.
 
 ```bash
 pnpm build          # turbo build
 pnpm dev            # turbo dev (persistent)
-pnpm test           # turbo test — Vitest in every package
+pnpm test           # vitest run — every workspace, from one root config
+pnpm test:coverage  # the same with one coverage report
 pnpm test:e2e       # turbo test:e2e — Playwright
-pnpm check-types    # turbo check-types — tsc --noEmit per package
+pnpm check-types    # tsc --noEmit per package (turbo), then the root config
 pnpm lint           # biome check .
+pnpm lint:boundaries # dependency-cruiser — import rules between layers
 pnpm format         # biome check --write .
 pnpm clean          # turbo clean && rm -rf .turbo
 ```
@@ -124,8 +126,9 @@ turbo build --filter=@repo/ui        # respects ^build dependencies
 Single test file / single case:
 
 ```bash
-pnpm --filter @repo/ui exec vitest run src/components/Button/button.spec.tsx
-pnpm --filter @repo/ui exec vitest run -t 'defaults to type'
+pnpm test --project libs/ui          # one workspace, by its directory
+pnpm test libs/ui/src/components/Button/button.spec.tsx
+pnpm test --project libs/ui -t 'defaults to type'
 ```
 
 ## Releasing
