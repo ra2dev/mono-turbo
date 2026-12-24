@@ -1,13 +1,39 @@
 # ts-monorepo-starter
 
-A Turborepo + pnpm template: a shared React component library used by a Vite app
-and a server-rendered React Router app, with one Storybook. The point is the
-plumbing; the app features are deliberately trivial.
+A TypeScript monorepo template: a shared React component library, a Vite app and
+a server-rendered React Router app. The point is the plumbing; the app features
+are deliberately trivial. [MIT](./LICENSE).
 
-## Quickstart
+## Features
 
-Needs Node >= 24, pnpm 11 and Postgres, from Docker or installed on your machine
-(see [Database](#database)).
+- **Monorepo:** Turborepo, pnpm workspaces and one version catalog
+- **Apps:** client-only Vite, and React Router with SSR
+- **Backend:** Postgres with Drizzle, sign-in with Better Auth
+- **UI library:** `@repo/ui` with CSS Modules, published through Changesets
+- **Architecture:** layers and slices inspired by feature-sliced design, with
+  import boundaries enforced by lint
+- **Testing:** Vitest, Playwright, one Storybook with story and visual tests,
+  coverage and performance budgets
+- **Quality:** Biome, type checks, unused dependency checks
+- **Security:** Content Security Policy and security headers
+- **CI:** GitHub Actions for checks, audit and releases, Renovate for updates
+
+## What's inside
+
+| Workspace | What it is | Dev URL |
+|---|---|---|
+| `libs/ui` | `@repo/ui`, the only published package | |
+| `apps/app-vite` | Client-only Vite app | http://localhost:5173 |
+| `apps/app-shell` | React Router app with SSR | http://localhost:4200 |
+| `apps/docs-storybook` | Storybook for all apps and libs | http://localhost:6006 |
+| `configs/*` | Shared TypeScript, Vite and Playwright config | |
+
+See [Architecture](./docs/architecture.md) for where code goes, and
+[AGENTS.md](./AGENTS.md) for conventions.
+
+## Installation
+
+Needs Node >= 24, pnpm 11 and Postgres, from Docker or installed on your machine.
 
 ```bash
 corepack enable
@@ -51,15 +77,7 @@ Then set `DATABASE_URL=postgres://mono_turbo:mono_turbo@localhost:5432/mono_turb
 expects the Docker one; with an installed Postgres, set
 `E2E_DATABASE_URL=postgres://mono_turbo:mono_turbo@localhost:5432/mono_turbo_e2e`.
 
-| Workspace | What it is | Dev URL |
-|---|---|---|
-| `libs/ui` | `@repo/ui`, the only published package | |
-| `apps/app-vite` | Client-only Vite app | http://localhost:5173 |
-| `apps/app-shell` | React Router app with SSR | http://localhost:4200 |
-| `apps/docs-storybook` | Storybook for all apps and libs | http://localhost:6006 |
-| `configs/*` | Shared TypeScript, Vite and Playwright config | |
-
-## Commands
+### Commands
 
 ```bash
 pnpm test            # unit tests (--project libs/ui for one workspace)
@@ -79,7 +97,7 @@ To install Chromium:
 pnpm --filter @repo/docs-storybook exec playwright install chromium
 ```
 
-## Production server
+### Production server
 
 ```bash
 pnpm build
@@ -101,16 +119,7 @@ The server also needs the three variables below without a default.
 
 `GET /healthz` is the liveness probe.
 
-## Releasing
+### Releasing
 
 Run `pnpm changeset` to describe a change to `@repo/ui`. On `master`, CI opens a
 "Version Packages" PR; merging it publishes.
-
-## More
-
-- [Architecture](./docs/architecture.md): layers, slices and where code goes
-- [AGENTS.md](./AGENTS.md): conventions for tests, stories and pages
-
-## License
-
-[MIT](./LICENSE)
