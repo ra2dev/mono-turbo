@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test'
 
 // Budgets for a page served from this machine, so they catch regressions in
 // what the app ships and does, not network luck. Measured when they were set:
-// about 109 kB of script (gzip, as sent) on every route, LCP 60-130 ms and INP
-// 24 ms. The limits leave room for a slower CI machine, not for a new
-// dependency.
+// about 162 kB of script (gzip, as sent) on every route, 55 kB of it Sentry's,
+// LCP 60-130 ms and INP 24 ms. The limits leave room for a slower CI machine,
+// not for a new dependency.
 const budget = {
   lcpMs: 1500,
   inpMs: 200,
-  scriptKilobytes: 150,
+  scriptKilobytes: 175,
 }
 
 const routes = [

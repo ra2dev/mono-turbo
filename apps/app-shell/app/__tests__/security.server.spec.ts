@@ -32,6 +32,17 @@ describe('buildContentSecurityPolicy', () => {
     expect(directive('media-src')).toBe("media-src 'self' blob:")
   })
 
+  test('lets the browser send to Sentry, and nowhere else', () => {
+    expect(directive('connect-src')).toBe("connect-src 'self'")
+    expect(
+      buildContentSecurityPolicy({
+        nonce: 'n',
+        reportUri: undefined,
+        sentryDsn: 'https://public@o1.ingest.sentry.io/1',
+      })
+    ).toContain("connect-src 'self' https://o1.ingest.sentry.io;")
+  })
+
   test('reports violations only when told where', () => {
     expect(policy).not.toContain('report-uri')
     expect(

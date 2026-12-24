@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { PassThrough } from 'node:stream'
 import { createReadableStreamFromReadable } from '@react-router/node'
+import * as Sentry from '@sentry/react-router'
 import { isbot } from 'isbot'
 import type { RenderToPipeableStreamOptions } from 'react-dom/server'
 import { renderToPipeableStream } from 'react-dom/server'
@@ -20,7 +21,7 @@ import { env } from './shared/env.server'
 
 export const streamTimeout = 5_000
 
-export default function handleRequest(
+async function handleRequest(
   request: Request,
   responseStatusCode: number,
   responseHeaders: Headers,
@@ -34,7 +35,11 @@ export default function handleRequest(
   if (import.meta.env.PROD) {
     responseHeaders.set(
       'Content-Security-Policy',
-      buildContentSecurityPolicy({ nonce, reportUri: env.cspReportUri })
+      buildContentSecurityPolicy({
+        nonce,
+        reportUri: env.cspReportUri,
+        sentryDsn: env.sentry?.dsn,
+      })
     )
   }
 
@@ -46,7 +51,7 @@ export default function handleRequest(
     })
   }
 
-  return new Promise((resolve, reject) => {
+  return new Promise<Response>((resolve, reject) => {
     let shellRendered = false
     const userAgent = request.headers.get('user-agent')
 
@@ -81,7 +86,8 @@ export default function handleRequest(
 
           responseHeaders.set('Content-Type', 'text/html')
 
-          pipe(body)
+          // Lets the browser continue the server's trace.
+          pipe(env.sentry ? Sentry.getMetaTagTransformer(body) : body)
 
           resolve(
             new Response(stream, {
@@ -99,12 +105,20 @@ export default function handleRequest(
           // the initial shell reject and get logged in handleError.
           if (shellRendered) {
             console.error(error)
+            Sentry.captureException(error)
           }
         },
       }
     )
   })
 }
+
+export default Sentry.wrapSentryHandleRequest(handleRequest)
+
+// Spans for middleware, loaders and actions. Errors are `handleError`'s job.
+export const instrumentations = [
+  Sentry.createSentryServerInstrumentation({ captureErrors: false }),
+]
 
 // Route data is fetched by the browser during navigation. It varies with the
 // cookie like the HTML does, and needs the same protective headers.
@@ -123,4 +137,5 @@ export function handleError(
   if (request.signal.aborted) return
   if (isRouteErrorResponse(error) && error.status < 500) return
   console.error(error)
+  Sentry.captureException(error)
 }

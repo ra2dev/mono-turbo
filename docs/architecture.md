@@ -44,6 +44,7 @@ Inside `apps/app-shell/app`:
 | `pages/auth` | Sign in and sign out |
 | `entities/user` | The session and who is signed in |
 | `shared/db`, `shared/env.server.ts` | The Drizzle schema and client, and checking the configuration at startup |
+| `shared/sentry` | What Sentry collects, and which browser errors it gets |
 | `entities/preferences` | Theme and language: their types, the cookie, and the `usePreferences` hook |
 
 ## Example: opening a conversation

@@ -116,8 +116,21 @@ The server also needs the three variables below without a default.
 | `HOST` | Interface to listen on, optional |
 | `NODE_ENV` | `production` (default), `development` or `test` |
 | `CSP_REPORT_URI` | URL for Content Security Policy reports, optional |
+| `SENTRY_DSN` | Turns Sentry on, optional |
+| `SENTRY_ENVIRONMENT` | Name shown in Sentry, defaults to `NODE_ENV` |
+| `SENTRY_TRACES_SAMPLE_RATE` | Share of requests and page loads traced, 0 to 1, default `0.1` |
 
 `GET /healthz` is the liveness probe.
+
+### Errors and performance
+
+With `SENTRY_DSN` set, the server and the browser report errors and traces to
+[Sentry](https://sentry.io): page loads, navigations, web vitals, loaders,
+actions and database queries. Request bodies, cookies, headers, query strings
+and user details are not collected.
+
+For readable stack traces, build with `SENTRY_AUTH_TOKEN`, `SENTRY_ORG` and
+`SENTRY_PROJECT` set, which uploads the source maps.
 
 ### Releasing
 

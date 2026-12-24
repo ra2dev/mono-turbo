@@ -17,6 +17,7 @@ import { readPreferences } from './entities/preferences/index.server'
 import { requireUser, userContext } from './entities/user/index.server'
 import { useMessages } from './messages'
 import { mountPoints, navigation } from './navigation'
+import { env } from './shared/env.server'
 import './root.css'
 
 const loginPath = `/${mountPoints.login}`
@@ -35,20 +36,25 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   return {
     preferences: await readPreferences(request),
     user: context.get(userContext),
-  } satisfies RootLoaderData & { user: unknown }
+    sentry: env.sentry,
+  } satisfies RootLoaderData & { user: unknown; sentry: unknown }
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, language } = usePreferences()
   const messages = useMessages()
   // Undefined when the root loader did not run, as on an unknown URL.
-  const user = useRouteLoaderData<typeof loader>('root')?.user
+  const data = useRouteLoaderData<typeof loader>('root')
+  const user = data?.user
 
   return (
     <html data-theme={theme} lang={language}>
       <head>
         <meta charSet="utf-8" />
         <meta content="width=device-width, initial-scale=1" name="viewport" />
+        {data?.sentry ? (
+          <meta content={JSON.stringify(data.sentry)} name="sentry" />
+        ) : null}
         <Meta />
         <Links />
       </head>

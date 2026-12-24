@@ -13,7 +13,7 @@
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
       "outputs": ["dist/**", "build/**"],
-      "env": ["ANALYZE"]
+      "env": ["ANALYZE", "SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"]
     },
     "check-types": {
       "dependsOn": ["^build"],
@@ -31,7 +31,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["DATABASE_URL", "BETTER_AUTH_*"]
+      "passThroughEnv": ["DATABASE_URL", "BETTER_AUTH_*", "SENTRY_*"]
     }
   }
 }

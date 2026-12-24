@@ -179,13 +179,11 @@ global client store, and a native form posting to an action is the idiom.
 - Missing or invalid input throws `data(message, { status })`. The e2e suite
   checks the 404 and 400 statuses. Chat returns an empty-message error to its
   form, which shows it inline.
-- `handleError` in `apps/app-shell/app/entry.server.tsx` logs server errors and
-  skips 4xx responses and cancelled requests.
+- `handleError` in `apps/app-shell/app/entry.server.tsx` logs and reports server
+  errors and skips 4xx responses and cancelled requests.
+- Server and browser errors and traces go to Sentry when `SENTRY_DSN` is set.
 
 **Remaining work.**
-- **A client-side reporting seam.** One `reportError` function that logs to the
-  console and marks where an error tracker would go. Browser errors are not
-  reported anywhere today.
 - **A boundary around independently failing widgets**, starting with the lazy
   video editor, so a failed chunk degrades one panel instead of the page. It
   needs a reset that actually retries.
@@ -194,9 +192,6 @@ global client store, and a native form posting to an action is the idiom.
 - **An `ErrorFallback` component in `libs/ui`**, taking `error` and `onReset`
   props and knowing nothing about routing (D6).
 - **Specs** that render a throwing child and assert on the fallback.
-
-React boundaries only catch errors thrown while rendering, not in event handlers
-or timers. The reporting seam has to cover those separately.
 
 **Open questions.**
 - Is a notification (toast) component needed for errors that should not replace
@@ -254,7 +249,9 @@ If a module ever renders user-supplied HTML or markdown, sanitize it first.
 - The video editor is behind `lazy()` and loads after hydration;
   `build-output.e2e.ts` asserts that it gets its own chunk.
 - `performance.e2e.ts` enforces a budget against the production server:
-  LCP < 1.5 s, INP < 200 ms and < 150 kB of gzip script per route.
+  LCP < 1.5 s, INP < 200 ms and < 175 kB of gzip script per route, of which
+  Sentry is about 55 kB.
+- Sentry measures web vitals, navigations, loaders and queries in production.
 - `libs/ui` declares CSS as its only side effect, tree-shakes, and never bundles
   React.
 

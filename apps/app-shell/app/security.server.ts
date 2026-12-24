@@ -2,9 +2,11 @@
 export function buildContentSecurityPolicy({
   nonce,
   reportUri,
+  sentryDsn,
 }: {
   nonce: string
   reportUri: string | undefined
+  sentryDsn?: string | undefined
 }) {
   const directives = [
     "default-src 'self'",
@@ -13,7 +15,10 @@ export function buildContentSecurityPolicy({
     "img-src 'self' data:",
     // blob: is the video editor previewing a file from the visitor's disk.
     "media-src 'self' blob:",
-    "connect-src 'self'",
+    // The browser sends its errors and traces straight to Sentry.
+    ["connect-src 'self'", sentryDsn && new URL(sentryDsn).origin]
+      .filter(Boolean)
+      .join(' '),
     "font-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",

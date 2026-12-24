@@ -1,4 +1,5 @@
 // @vitest-environment node
+import * as Sentry from '@sentry/react-router'
 import {
   UNSAFE_ErrorResponseImpl as ErrorResponseImpl,
   RouterContextProvider,
@@ -12,6 +13,11 @@ import {
   vi,
 } from 'vitest'
 import { handleDataRequest, handleError } from '../entry.server'
+
+vi.mock('@sentry/react-router', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@sentry/react-router')>()),
+  captureException: vi.fn(),
+}))
 
 describe('handleDataRequest', () => {
   test('protects route data and keeps shared caches from storing it', () => {
@@ -28,6 +34,7 @@ describe('handleError', () => {
 
   beforeEach(() => {
     log = vi.spyOn(console, 'error').mockReturnValue()
+    vi.mocked(Sentry.captureException).mockClear()
   })
 
   function handle(error: unknown, signal?: AbortSignal) {
@@ -40,11 +47,12 @@ describe('handleError', () => {
     })
   }
 
-  test('logs an unexpected error', () => {
+  test('logs and reports an unexpected error', () => {
     const error = new Error('boom')
     handle(error)
 
     expect(log).toHaveBeenCalledExactlyOnceWith(error)
+    expect(Sentry.captureException).toHaveBeenCalledExactlyOnceWith(error)
   })
 
   test('logs a 5xx response but not a 4xx one', () => {
@@ -59,5 +67,6 @@ describe('handleError', () => {
     handle(new Error('boom'), AbortSignal.abort())
 
     expect(log).not.toHaveBeenCalled()
+    expect(Sentry.captureException).not.toHaveBeenCalled()
   })
 })

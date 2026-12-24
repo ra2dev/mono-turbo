@@ -82,6 +82,20 @@ describe('parseEnv', () => {
     expect(() => parseEnv({ PORT: '3000', [name]: value })).toThrowError(name)
   })
 
+  test.each([
+    ['SENTRY_DSN', { SENTRY_DSN: 'nope' }],
+    ['SENTRY_DSN', { SENTRY_DSN: 'https://no-key.example.com/1' }],
+    [
+      'SENTRY_TRACES_SAMPLE_RATE',
+      {
+        SENTRY_DSN: 'https://public@o1.ingest.sentry.io/1',
+        SENTRY_TRACES_SAMPLE_RATE: '2',
+      },
+    ],
+  ])('rejects a bad %s', (name, source) => {
+    expect(() => parseEnv({ PORT: '3000', ...source })).toThrowError(name)
+  })
+
   test('reports every problem at once', () => {
     expect(() => parseEnv({ NODE_ENV: 'staging', PORT: 'abc' })).toThrowError(
       /NODE_ENV[\s\S]*PORT/

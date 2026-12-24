@@ -41,6 +41,7 @@ export default defineConfig({
         // Run only by the build and by the browser; the e2e suites cover them.
         '**/routes.ts',
         'apps/app-vite/src/app/main.tsx',
+        'apps/app-shell/app/entry.client.tsx',
       ],
       thresholds: { statements: 85, branches: 85, functions: 85, lines: 85 },
     },

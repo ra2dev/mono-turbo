@@ -1,3 +1,5 @@
+import { readSentryConfig, type SentryConfig } from './sentry/options'
+
 const nodeEnvs = ['development', 'production', 'test'] as const
 
 export type ServerEnv = {
@@ -14,6 +16,8 @@ export type ServerEnv = {
   authSecret: string
   /** The URL visitors use. Over https, the session cookie is `Secure`. */
   authUrl: string
+  /** Where errors and traces go. Undefined turns Sentry off. */
+  sentry: SentryConfig | undefined
 }
 
 /**
@@ -76,6 +80,18 @@ export function parseEnv(
     problems.push('BETTER_AUTH_URL must be an http(s) URL')
   }
 
+  const sentry = readSentryConfig(source)
+  if (sentry) {
+    const dsn = URL.canParse(sentry.dsn) ? new URL(sentry.dsn) : undefined
+    if (!dsn?.username || !/^https?:$/.test(dsn.protocol)) {
+      problems.push('SENTRY_DSN must be a Sentry DSN URL')
+    }
+    const rate = sentry.tracesSampleRate
+    if (!(rate >= 0 && rate <= 1)) {
+      problems.push('SENTRY_TRACES_SAMPLE_RATE must be a number from 0 to 1')
+    }
+  }
+
   if (problems.length > 0) {
     throw new Error(
       `Invalid server configuration:\n${problems.map((problem) => `  - ${problem}`).join('\n')}`
@@ -90,6 +106,7 @@ export function parseEnv(
     databaseUrl,
     authSecret,
     authUrl,
+    sentry,
   }
 }
 
