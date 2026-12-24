@@ -22,14 +22,16 @@
     "test:e2e": {
       "dependsOn": ["^build", "build"],
       "outputs": ["e2e-report/**"],
-      "env": ["CI"]
+      "env": ["CI"],
+      "passThroughEnv": ["E2E_DATABASE_URL"]
     },
     "clean": {
       "cache": false
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_URL", "BETTER_AUTH_*"]
     }
   }
 }

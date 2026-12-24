@@ -1,4 +1,3 @@
-import { VideoEditor } from '@repo/feature-video-editor'
 import { Button, Card, Input } from '@repo/ui'
 import { useState } from 'react'
 
@@ -17,9 +16,6 @@ export function HomePage() {
         />
         <p data-testid="greeting">{name ? `Hello ${name}` : 'Hello World'}</p>
         <Button onClick={() => setName('')}>Reset</Button>
-      </Card>
-      <Card title="Shared feature">
-        <VideoEditor />
       </Card>
     </main>
   )

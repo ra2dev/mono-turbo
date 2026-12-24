@@ -4,7 +4,7 @@
 > [react-booletproof.md](./react-booletproof.md).
 
 > **Since changed:** `modules/*` and `libs/shell` moved into `apps/app-shell/app`, and
-> the editor into `libs/feature-video-editor`. This document keeps the original
+> the editor into its `pages/video-editor`. This document keeps the original
 > paths; see [docs/architecture.md](../docs/architecture.md) for the current ones.
 
 ## 1. Goal

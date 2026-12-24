@@ -2,7 +2,8 @@
 
 > **Status: IN PROGRESS.** Structure (T1), project standards (T2), import
 > boundaries (T3), the API layer (T4), state management (T5) and testing (T9)
-> are done. Error handling (T6), auth (T7) and performance (T8) are deferred.
+> are done. Authentication (the first part of T7) is done. Error handling (T6),
+> authorization and performance (T8) are deferred.
 > The docs of T11 are done. Components (T10) and deployment (T11) are open.
 >
 > Every topic is a separate, independently droppable unit. Its `Decision:` line
@@ -66,7 +67,7 @@ the design of `app-shell`.
 | D4 | Boundary tool | `ADOPT` | `dependency-cruiser`. It checks resolved paths, so a relative import into another package is caught too. |
 | D5 | Router | `ADOPT (modified)` | React Router framework mode with `ssr: true`. |
 | D6 | `libs/ui` stays presentational only | `ADOPT` | It is the only published package, so app concerns would make it unpublishable. `lint:boundaries` stops it from importing other libs. |
-| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a client-only app showing that `libs/ui` and `libs/feature-*` work without React Router (M2 in `spa-ssr.md`). |
+| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a client-only app showing that `libs/ui` works without React Router (M2 in `spa-ssr.md`). |
 
 ---
 
@@ -77,7 +78,7 @@ the design of `app-shell`.
 `Decision: ADOPT (modified)` · **Done** · Ref: [project-structure.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
 
 **Current state.** Both apps have a structure inspired by feature-sliced design. A feature used by two
-apps is a package, such as `libs/feature-video-editor`. This replaced the earlier
+apps is a package, `libs/feature-<name>`; none exists today. This replaced the earlier
 `modules/*` packages and `libs/shell`, which only `app-shell` could use because they
 depended on its router and server. See
 [docs/architecture.md](../docs/architecture.md).
@@ -206,29 +207,19 @@ or timers. The reporting seam has to cover those separately.
 
 ### T7 — Security: authentication and authorization
 
-`Decision: DEFER` · Ref: [security.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/security.md)
+`Decision: ADOPT (modified)` · **Authentication done, authorization deferred** · Ref: [security.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/security.md)
 
 **Current state.** `apps/app-shell/app/security.server.ts` sets a nonce-based
-Content-Security-Policy in production, plus `X-Content-Type-Options`,
-`Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy` and
-`Strict-Transport-Security`. No code uses `dangerouslySetInnerHTML`. There is no
-user, session, role or protected route.
+Content-Security-Policy in production and the other security headers. No code
+uses `dangerouslySetInnerHTML`.
 
-**Remaining work.**
+Sign-in is Better Auth with users and sessions in Postgres, through Drizzle. The
+session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` when
+`BETTER_AUTH_URL` is https. A middleware in `root.tsx` requires a user on every
+route except those it lists as public. There is no public sign-up. Sign-in is
+rate limited in memory, so the limit is per server instance.
 
-**(a) Session.** Login and logout as actions, with mocked users. The session is
-a signed cookie that is `httpOnly`, `Secure` and `SameSite`: JavaScript cannot
-read it, so injected script cannot steal it. Never keep the token in
-`localStorage`, which any injected script can read. State-changing requests also
-need CSRF protection.
-
-**(b) Current user.** Read from the session in a loader, so the user is server
-data with one source of truth and not a copy in a client store.
-
-**(c) Route protection.** The loader redirects to
-`/login?redirectTo=<current path>` when there is no session. Accept only
-same-origin paths in `redirectTo`. Every loader and action that needs a user
-checks for one itself: a check in a parent route does not protect its children.
+**Remaining work.** No roles or ownership yet.
 
 **(d) Authorization**, at two levels:
 - **Role-based (RBAC):** `ADMIN` and `USER`.

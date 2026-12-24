@@ -2,6 +2,8 @@
 // so a URL prefix is chosen in one place, and never by the page itself.
 export const mountPoints = {
   chat: 'chat',
+  login: 'login',
+  logout: 'logout',
   settings: 'settings',
   translate: 'translate',
   videoEditor: 'video-editor',

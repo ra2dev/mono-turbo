@@ -6,23 +6,35 @@ packages:
 # Single source of truth for versions shared across workspaces.
 # Every package declares `"react": "catalog:"` instead of a range.
 catalog:
+  '@electric-sql/pglite': ^0.6.4
   '@playwright/test': ^1.62.1
   '@react-router/dev': ^8.5.5
   '@react-router/node': ^8.5.5
   '@react-router/serve': ^8.5.5
+  '@storybook/react-vite': ^10.5.8
   '@testing-library/jest-dom': ^7.0.1
   '@testing-library/react': ^16.3.2
   '@testing-library/user-event': ^14.6.4
   '@types/node': ^24.0.0
+  '@types/pg': ^8.23.1
   '@types/react': ^19.2.18
   '@types/react-dom': ^19.2.4
   '@vitejs/plugin-react-swc': ^4.3.3
+  '@vitest/browser': ^4.1.10
+  '@vitest/browser-playwright': ^4.1.10
   '@vitest/coverage-v8': ^4.1.10
+  better-auth: 1.7.31
+  drizzle-kit: ^0.31.11
+  drizzle-orm: ^0.45.4
   isbot: ^5.2.6
   jsdom: ^30.0.1
+  pg: ^8.23.1
+  playwright: ^1.62.1
   react: ^19.2.8
   react-dom: ^19.2.8
   react-router: ^8.5.5
+  storybook: ^10.5.8
+  tsx: ^4
   typescript: ^7.1.2
   vite: ^8.2.1
   vite-tsconfig-paths: ^6.1.1

@@ -38,6 +38,7 @@
   },
   "devDependencies": {
     "@repo/typescript-config": "workspace:*",
+    "@storybook/react-vite": "catalog:",
     "@testing-library/jest-dom": "catalog:",
     "@testing-library/react": "catalog:",
     "@testing-library/user-event": "catalog:",
@@ -49,6 +50,7 @@
     "postcss-modules": "^9.0.1",
     "react": "catalog:",
     "react-dom": "catalog:",
+    "storybook": "catalog:",
     "tsdown": "^0.23.11",
     "typescript": "catalog:",
     "vite": "catalog:",

@@ -67,5 +67,5 @@ test('the root loader returns the preferences in the cookie', async () => {
       pattern: '/',
       context: new RouterContextProvider(),
     })
-  ).toEqual({ preferences })
+  ).toEqual({ preferences, user: null })
 })

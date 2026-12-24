@@ -11,6 +11,8 @@
     "check-types": "turbo check-types && tsc --noEmit",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:storybook": "pnpm --filter @repo/docs-storybook test:storybook",
+    "test:visual": "pnpm --filter @repo/docs-storybook test:visual",
     "test:e2e": "turbo test:e2e",
     "clean": "turbo clean && rm -rf .turbo",
     "changeset": "changeset",

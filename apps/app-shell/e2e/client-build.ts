@@ -17,7 +17,7 @@ export const clientAssets = () =>
 
 export const read = (path: string) => readFileSync(path, 'utf8')
 
-// Found by content: a lib's chunk is named after its `src` folder.
+// Found by content, so that it does not depend on how the build names chunks.
 export const editorChunks = () =>
   clientAssets().filter(
     (path) => path.endsWith('.js') && read(path).includes('Export (mock)')

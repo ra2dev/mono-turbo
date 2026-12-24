@@ -9,6 +9,7 @@
     "app/**/*.tsx",
     "e2e/**/*.ts",
     "test/**/*.ts",
+    "scripts/**/*.ts",
     "*.config.ts",
     ".react-router/types/**/*"
   ],

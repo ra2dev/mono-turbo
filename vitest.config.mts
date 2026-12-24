@@ -19,6 +19,12 @@ export default defineConfig({
     // Absolute, because a relative path would resolve against each project's root.
     setupFiles: [path.join(import.meta.dirname, 'vitest.setup.ts')],
     restoreMocks: true,
+    // The server refuses to load without these. Nothing connects to them.
+    env: {
+      DATABASE_URL: 'postgres://test:test@localhost:1/test',
+      BETTER_AUTH_SECRET: 'test-secret-that-is-only-used-by-specs',
+      BETTER_AUTH_URL: 'http://localhost:3000',
+    },
     projects: workspaces.map((root) => ({
       extends: true,
       root,
@@ -29,6 +35,7 @@ export default defineConfig({
       include: ['{apps,libs}/*/{src,app}/**/*.{ts,tsx}'],
       exclude: [
         '**/*.spec.{ts,tsx}',
+        '**/*.stories.tsx',
         '**/*.d.ts',
         'libs/ui/src/index.ts',
         // Run only by the build and by the browser; the e2e suites cover them.

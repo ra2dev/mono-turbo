@@ -7,10 +7,5 @@
   "access": "public",
   "baseBranch": "master",
   "updateInternalDependencies": "patch",
-  "ignore": [
-    "@repo/app-vite",
-    "@repo/app-shell",
-    "@repo/docs-storybook",
-    "@repo/feature-video-editor"
-  ]
+  "ignore": ["@repo/app-vite", "@repo/app-shell", "@repo/docs-storybook"]
 }

@@ -125,6 +125,22 @@ module.exports = {
       'Put the spec in a __tests__ folder next to the code it tests.',
       { path: '\\.spec\\.tsx?$', pathNot: '/__tests__/[^/]+$' }
     ),
+    ...forbidFiles(
+      'stories-belong-next-to-their-component',
+      'Storybook collects stories only from src/ or app/ of an app or a lib.',
+      {
+        path: '\\.stories\\.[jt]sx?$',
+        pathNot: '^(apps/[^/]+/(app|src)|libs/[^/]+/src)/.+\\.stories\\.tsx$',
+      }
+    ),
+    {
+      name: 'stories-may-not-import-routes',
+      comment:
+        'A route can import server code, which Storybook would load in the browser. Move the component to its own file.',
+      severity: 'error',
+      from: { path: '\\.stories\\.tsx$' },
+      to: { path: '\\.route\\.tsx?$' },
+    },
     {
       name: 'apps-may-not-import-each-other',
       comment: 'Share between apps through libs/.',
@@ -182,6 +198,7 @@ module.exports = {
           '\\.spec\\.tsx?$',
           '\\.route\\.tsx?$',
           '^apps/app-shell/app/root\\.tsx$',
+          '^apps/app-shell/scripts/',
         ],
       },
       to: { path: '\\.server\\.tsx?$' },

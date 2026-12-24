@@ -11,12 +11,12 @@ import type {
   RouterContextProvider,
 } from 'react-router'
 import { isRouteErrorResponse, ServerRouter } from 'react-router'
-import { env } from './env.server'
 import {
   buildContentSecurityPolicy,
   setNoCacheHeaders,
   setSecurityHeaders,
 } from './security.server'
+import { env } from './shared/env.server'
 
 export const streamTimeout = 5_000
 

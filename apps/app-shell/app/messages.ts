@@ -2,6 +2,7 @@ import { type Language, usePreferences } from './entities/preferences'
 
 const en = {
   home: 'Home',
+  signOut: 'Sign out',
   notFoundTitle: 'Page not found',
   notFoundBody: 'There is nothing at this address.',
   errorTitle: 'Something went wrong',
@@ -13,6 +14,7 @@ const messages: Record<Language, typeof en> = {
   en,
   de: {
     home: 'Startseite',
+    signOut: 'Abmelden',
     notFoundTitle: 'Seite nicht gefunden',
     notFoundBody: 'Unter dieser Adresse gibt es nichts.',
     errorTitle: 'Etwas ist schiefgelaufen',
@@ -21,6 +23,7 @@ const messages: Record<Language, typeof en> = {
   },
   pt: {
     home: 'Início',
+    signOut: 'Terminar sessão',
     notFoundTitle: 'Página não encontrada',
     notFoundBody: 'Não há nada neste endereço.',
     errorTitle: 'Algo correu mal',

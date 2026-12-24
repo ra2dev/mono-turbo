@@ -26,7 +26,3 @@ test('the shared Input drives the greeting', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset' }).click()
   await expect(page.getByTestId('greeting')).toHaveText('Hello World')
 })
-
-test('renders the shared video editor feature', async ({ page }) => {
-  await expect(page.getByLabel('Video file')).toBeVisible()
-})

@@ -1,31 +1,48 @@
 import {
+  Form,
   isRouteErrorResponse,
   Links,
   type LoaderFunctionArgs,
   Meta,
+  type MiddlewareFunction,
   NavLink,
   Outlet,
   Scripts,
   ScrollRestoration,
   useRouteError,
+  useRouteLoaderData,
 } from 'react-router'
 import { type RootLoaderData, usePreferences } from './entities/preferences'
 import { readPreferences } from './entities/preferences/index.server'
+import { requireUser, userContext } from './entities/user/index.server'
 import { useMessages } from './messages'
-import { navigation } from './navigation'
+import { mountPoints, navigation } from './navigation'
 import './root.css'
+
+const loginPath = `/${mountPoints.login}`
+
+// Everything needs a signed-in user unless it is listed here, so a new page is
+// protected without doing anything.
+const publicPaths = [loginPath, '/healthz']
+
+export const middleware: MiddlewareFunction<Response>[] = [
+  requireUser({ publicPaths, loginPath }),
+]
 
 // Read on the server for every request, so the first render already has the
 // right `<html lang data-theme>`.
-export async function loader({
-  request,
-}: LoaderFunctionArgs): Promise<RootLoaderData> {
-  return { preferences: await readPreferences(request) }
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  return {
+    preferences: await readPreferences(request),
+    user: context.get(userContext),
+  } satisfies RootLoaderData & { user: unknown }
 }
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const { theme, language } = usePreferences()
   const messages = useMessages()
+  // Undefined when the root loader did not run, as on an unknown URL.
+  const user = useRouteLoaderData<typeof loader>('root')?.user
 
   return (
     <html data-theme={theme} lang={language}>
@@ -36,16 +53,23 @@ export function Layout({ children }: { children: React.ReactNode }) {
         <Links />
       </head>
       <body>
-        <nav aria-label="Main">
-          <NavLink end to="/">
-            {messages.home}
-          </NavLink>{' '}
-          {navigation.map(({ to, label }) => (
-            <NavLink key={to} to={to}>
-              {label}
-            </NavLink>
-          ))}
-        </nav>
+        {user ? (
+          <>
+            <nav aria-label="Main">
+              <NavLink end to="/">
+                {messages.home}
+              </NavLink>{' '}
+              {navigation.map(({ to, label }) => (
+                <NavLink key={to} to={to}>
+                  {label}
+                </NavLink>
+              ))}
+            </nav>
+            <Form action={`/${mountPoints.logout}`} method="post">
+              <button type="submit">{messages.signOut}</button>
+            </Form>
+          </>
+        ) : null}
         {children}
         <ScrollRestoration />
         <Scripts />

@@ -16,11 +16,6 @@ describe('HomePage', () => {
     ).toBeVisible()
   })
 
-  test('renders the shared video editor', () => {
-    render(<HomePage />)
-    expect(screen.getByLabelText('Video file')).toBeVisible()
-  })
-
   test('greets the typed name', async () => {
     render(<HomePage />)
     await userEvent.type(screen.getByLabelText('Your name'), 'Ada')

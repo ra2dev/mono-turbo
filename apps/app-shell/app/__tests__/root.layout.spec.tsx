@@ -12,7 +12,8 @@ beforeEach(() => {
 // The layout renders `<html>`, so it takes the place of the whole document.
 async function renderDocument(
   path: string,
-  preferences: RootLoaderData['preferences']
+  preferences: RootLoaderData['preferences'],
+  user: { name: string } | null = { name: 'Ada' }
 ) {
   const Stub = createRoutesStub([
     {
@@ -23,12 +24,12 @@ async function renderDocument(
           <Root />
         </Layout>
       ),
-      loader: () => ({ preferences }),
+      loader: () => ({ preferences, user }),
       children: [{ path: 'chat', Component: () => <p>Chat page</p> }],
     },
   ])
   render(<Stub initialEntries={[path]} />, { container: document })
-  await waitFor(() => expect(document.querySelector('nav')).not.toBeNull())
+  await waitFor(() => expect(document.body).toHaveTextContent('Chat page'))
   return within(document.body)
 }
 
@@ -66,5 +67,16 @@ describe('Layout', () => {
     expect(page.getByRole('link', { current: 'page' })).toHaveTextContent(
       'Chat'
     )
+  })
+
+  test('offers no navigation to a visitor who is not signed in', async () => {
+    const page = await renderDocument(
+      '/chat',
+      { theme: 'system', language: 'en' },
+      null
+    )
+
+    expect(page.queryByRole('navigation')).toBeNull()
+    expect(page.queryByRole('button', { name: 'Sign out' })).toBeNull()
   })
 })

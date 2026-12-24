@@ -13,6 +13,18 @@ The app is ready for any Node >= 24 host: `react-router-serve` serves
 headers, caching and graceful shutdown are in place (see the README's *Build
 and run the server*). What is missing depends on the host chosen.
 
+## Decided
+
+AWS (2026-12-24). Which service is still open.
+
+## Needed on any AWS setup
+
+- Postgres (RDS), with TLS set in `DATABASE_URL`.
+- `db:migrate` run on each deploy, before the new server takes traffic.
+- `BETTER_AUTH_SECRET` from a secrets store.
+- Better Auth told which proxies to trust (`advanced.ipAddress`), or the sign-in
+  rate limit may put all visitors in one bucket.
+
 ## Blocked on this decision
 
 - A container image, if the host runs containers.

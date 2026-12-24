@@ -6,7 +6,7 @@ export const meta: MetaFunction = () => [{ title: 'Video editor' }]
 
 // A separate chunk, fetched only on this page and only after hydration.
 const Editor = lazy(async () => {
-  const { VideoEditor } = await import('@repo/feature-video-editor')
+  const { VideoEditor } = await import('./VideoEditor')
   return { default: VideoEditor }
 })
 
