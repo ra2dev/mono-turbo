@@ -1,0 +1,34 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 360px;
+}
+
+.group {
+  border: 1px solid #b7c2b7;
+  border-radius: 6px;
+  margin: 0;
+  padding: 12px;
+}
+
+.group legend {
+  font-weight: 600;
+  padding: 0 4px;
+}
+
+.option {
+  display: block;
+  padding: 2px 0;
+}
+
+.select {
+  background: white;
+  border: 1px solid #b7c2b7;
+  border-radius: 6px;
+  color: #1a1a1a;
+  display: block;
+  font: inherit;
+  margin-top: 4px;
+  padding: 8px 10px;
+}

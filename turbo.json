@@ -1,27 +1,37 @@
 {
   "$schema": "https://turbo.build/schema.json",
   "ui": "stream",
+  "globalDependencies": [
+    "**/.env.*local",
+    "biome.json",
+    "pnpm-workspace.yaml",
+    "configs/typescript-config/*.json"
+  ],
+  "globalEnv": ["CI", "NODE_ENV"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**", "public/**"]
+      "outputs": ["dist/**", "build/**"],
+      "env": ["ANALYZE", "SENTRY_AUTH_TOKEN", "SENTRY_ORG", "SENTRY_PROJECT"]
     },
-    "lint": {
-      "dependsOn": ["^lint"]
+    "check-types": {
+      "dependsOn": ["^build"],
+      "outputs": []
     },
-    "test": {
-      "dependsOn": ["^test"]
-    },
-    "e2e:test": {
-      "dependsOn": ["^build"]
+    "test:e2e": {
+      "dependsOn": ["^build", "build"],
+      "outputs": ["e2e-report/**"],
+      "env": ["CI"],
+      "passThroughEnv": ["E2E_DATABASE_URL"]
     },
     "clean": {
-      "dependsOn": ["^clean"]
+      "cache": false
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["DATABASE_URL", "BETTER_AUTH_*", "SENTRY_*"]
     }
   }
 }

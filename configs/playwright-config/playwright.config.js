@@ -1,6 +1,14 @@
 const { defineConfig, devices } = require('@playwright/test')
 
-module.exports = ({ basePath, port }) => {
+/**
+ * @param {{
+ *   basePath?: string,
+ *   port: number,
+ *   webServer?: import('@playwright/test').PlaywrightTestConfig['webServer'],
+ * }} options `webServer` replaces the default `pnpm dev` server, for apps that
+ * are tested against a production build.
+ */
+module.exports = ({ basePath, port, webServer }) => {
   const baseURL = `http://localhost:${port}${basePath || '/'}`
 
   /** @type {import('@playwright/test').PlaywrightTestConfig} */
@@ -8,7 +16,9 @@ module.exports = ({ basePath, port }) => {
     testMatch: '**/*.e2e.{ts,tsx}',
     testDir: 'e2e',
     outputDir: 'e2e-results',
-    retries: 2,
+    // Retrying locally hides flakes from the person who introduced them.
+    retries: process.env.CI ? 2 : 0,
+    forbidOnly: !!process.env.CI,
 
     reporter: [
       ['list'],
@@ -17,18 +27,21 @@ module.exports = ({ basePath, port }) => {
 
     use: {
       baseURL,
-      screenshot: 'on',
+      screenshot: 'only-on-failure',
       video: 'on-first-retry',
       trace: 'on-first-retry',
     },
 
-    webServer: {
+    webServer: webServer ?? {
       command: 'pnpm dev',
       url: baseURL,
       reuseExistingServer: !process.env.CI,
     },
 
-    projects: [{ name: 'Mobile Chrome', use: devices['Pixel 5'] }],
+    projects: [
+      { name: 'Desktop Chrome', use: devices['Desktop Chrome'] },
+      { name: 'Mobile Chrome', use: devices['Pixel 5'] },
+    ],
   }
 
   return defineConfig(config)

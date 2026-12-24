@@ -2,21 +2,47 @@ name: Release
 
 on:
   push:
-    branches: master
+    branches: [master]
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
   pull-requests: write
+  id-token: write
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
 
 jobs:
+  verify:
+    uses: ./.github/workflows/build.yml
+    secrets: inherit
+
   release:
+    name: Version or publish
+    needs: verify
     runs-on: ubuntu-latest
-    env:
-      RELATIVE_CI_KEY: ${{ secrets.RELATIVE_CI_KEY }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - name: Setup
         uses: ./.github/actions/setup
-      - name: Release Build
-        run: pnpm build
+
+      # Opens a "Version Packages" PR when changesets are pending; publishes
+      # @repo/ui when that PR is merged.
+      - name: Create release PR or publish
+        uses: changesets/action@v1
+        with:
+          version: pnpm changeset version
+          publish: pnpm release
+          commit: "chore: version packages"
+          title: "chore: version packages"
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}

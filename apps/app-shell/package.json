@@ -1,0 +1,52 @@
+{
+  "name": "@repo/app-shell",
+  "version": "0.0.0",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development node --conditions=development --env-file-if-exists=.env --import ./instrument.server.mjs node_modules/@react-router/dev/bin.cjs dev --port 4200 --strictPort",
+    "build": "react-router build",
+    "start": "NODE_OPTIONS='--import ./instrument.server.mjs' react-router-serve ./build/server/index.js",
+    "check-types": "react-router typegen && tsc --noEmit",
+    "clean": "rm -rf build .react-router .turbo e2e-report e2e-results",
+    "test:e2e": "playwright test",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "user:create": "tsx --env-file-if-exists=.env scripts/create-user.ts"
+  },
+  "dependencies": {
+    "@react-router/node": "catalog:",
+    "@react-router/serve": "catalog:",
+    "@repo/ui": "workspace:*",
+    "@sentry/react-router": "catalog:",
+    "better-auth": "catalog:",
+    "drizzle-orm": "catalog:",
+    "isbot": "catalog:",
+    "pg": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "react-router": "catalog:"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "catalog:",
+    "@playwright/test": "catalog:",
+    "@react-router/dev": "catalog:",
+    "@repo/playwright-config": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@storybook/react-vite": "catalog:",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@testing-library/user-event": "catalog:",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "drizzle-kit": "catalog:",
+    "tsx": "catalog:",
+    "typescript": "catalog:",
+    "vite": "catalog:",
+    "vite-tsconfig-paths": "catalog:",
+    "vitest": "catalog:"
+  }
+}

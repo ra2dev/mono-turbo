@@ -1,0 +1,32 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.label {
+  color: #1a1a1a;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.input {
+  border: 1px solid #b7c2b7;
+  border-radius: 6px;
+  font: inherit;
+  padding: 8px 10px;
+}
+
+.input:focus {
+  border-color: green;
+  outline: 2px solid rgb(0 128 0 / 30%);
+}
+
+.invalid {
+  border-color: #c0392b;
+}
+
+.error {
+  color: #c0392b;
+  font-size: 0.75rem;
+}

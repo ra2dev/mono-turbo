@@ -1,5 +1,13 @@
 {
   "name": "@repo/playwright-config",
+  "version": "0.0.0",
   "private": true,
-  "main": "playwright.config.js"
+  "license": "MIT",
+  "main": "playwright.config.js",
+  "files": [
+    "playwright.config.js"
+  ],
+  "dependencies": {
+    "@playwright/test": "catalog:"
+  }
 }

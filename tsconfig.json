@@ -1,0 +1,8 @@
+{
+  "extends": "./configs/typescript-config/base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["*.config.mts", "vitest.setup.ts"]
+}

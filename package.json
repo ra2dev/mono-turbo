@@ -4,25 +4,38 @@
   "scripts": {
     "build": "turbo build",
     "dev": "turbo dev",
-    "lint": "turbo lint",
+    "lint": "biome check .",
+    "lint:boundaries": "depcruise apps libs configs",
+    "lint:deps": "knip --dependencies",
+    "format": "biome check --write .",
+    "check-types": "turbo check-types && tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:storybook": "pnpm --filter @repo/docs-storybook test:storybook",
+    "test:visual": "pnpm --filter @repo/docs-storybook test:visual",
+    "test:e2e": "turbo test:e2e",
     "clean": "turbo clean && rm -rf .turbo",
-    "test": "turbo test"
+    "changeset": "changeset",
+    "release": "turbo build --filter=@repo/ui && changeset publish"
   },
-  "dependencies": {
-    "@playwright/test": "^1.48.2",
-    "playwright": "^1.48.2",
-    "prettier": "^3.2.5",
-    "turbo": "^2.2.3",
-    "typescript": "^5.4.5"
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.8",
+    "@changesets/cli": "^3.0.0",
+    "@testing-library/jest-dom": "catalog:",
+    "@testing-library/react": "catalog:",
+    "@types/node": "catalog:",
+    "@vitejs/plugin-react-swc": "catalog:",
+    "@vitest/coverage-v8": "catalog:",
+    "dependency-cruiser": "^18.9.1",
+    "jsdom": "catalog:",
+    "knip": "^6.57.0",
+    "turbo": "^2.10.10",
+    "typescript": "catalog:",
+    "vite-tsconfig-paths": "catalog:",
+    "vitest": "catalog:"
   },
-  "packageManager": "pnpm@8.15.6",
+  "packageManager": "pnpm@11.22.0",
   "engines": {
-    "node": ">=18"
-  },
-  "prettier": {
-    "trailingComma": "es5",
-    "tabWidth": 2,
-    "semi": false,
-    "singleQuote": true
+    "node": ">=24"
   }
 }

@@ -4,15 +4,94 @@ on:
   pull_request:
   workflow_call:
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
+  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+
 jobs:
-  build:
+  verify:
+    name: Build, types, lint and tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v3
+        uses: actions/checkout@v5
       - name: Setup
         uses: ./.github/actions/setup
       - name: Build
         run: pnpm build
-      - name: Run linters
+      - name: Check types
+        run: pnpm check-types
+      - name: Lint
         run: pnpm lint
+      - name: Lint import boundaries
+        run: pnpm lint:boundaries
+      - name: Lint dependencies
+        run: pnpm lint:deps
+      - name: Audit dependencies
+        run: pnpm audit --audit-level high
+      - name: Test with coverage thresholds
+        run: pnpm test:coverage
+
+  storybook:
+    name: Story and visual tests
+    # The baselines come from the arm64 image; x86 may render other pixels.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup
+        uses: ./.github/actions/setup
+      - name: Run story tests and compare snapshots
+        run: pnpm test:visual
+      - name: Upload snapshot differences
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: visual-differences
+          path: |
+            apps/docs-storybook/__vis__/__diffs__
+            apps/docs-storybook/__vis__/__results__
+          retention-days: 7
+
+  e2e:
+    name: End-to-end tests
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U app"
+          --health-interval 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+      - name: Setup
+        uses: ./.github/actions/setup
+        with:
+          playwright: "true"
+      - name: Run Playwright tests
+        run: pnpm test:e2e
+      - name: Upload report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/app-vite/e2e-report
+          retention-days: 7
+      - name: Upload app-shell report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report-app-shell
+          path: apps/app-shell/e2e-report
+          retention-days: 7

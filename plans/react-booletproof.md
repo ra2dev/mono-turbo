@@ -1,0 +1,359 @@
+# Plan: adopt bulletproof-react architecture in `ts-monorepo-starter`
+
+> **Status: IN PROGRESS.** Structure (T1), project standards (T2), import
+> boundaries (T3), the API layer (T4), state management (T5) and testing (T9)
+> are done. Authentication (the first part of T7) is done. Error handling (T6),
+> authorization and performance (T8) are deferred.
+> The docs of T11 are done. Components (T10) and deployment (T11) are open.
+>
+> Every topic is a separate, independently droppable unit. Its `Decision:` line
+> is one of:
+>
+> | Marker | Meaning |
+> | --- | --- |
+> | `ADOPT` | Build it as described. |
+> | `ADOPT (modified)` | Take bulletproof-react's idea, adapted to this repo as described. |
+> | `DEFER` | Good idea, not this pass. Leave the section in the doc. |
+> | `DROP` | Not wanted in this repo. Leave the section, with the reason. |
+> | `OPEN` | Not yet decided. |
+>
+> Keep `DROP`ped sections: the reason a starter *doesn't* do something is
+> documentation too.
+
+---
+
+## 1. Goal and scope
+
+[bulletproof-react](https://github.com/alan2207/bulletproof-react) is an
+opinionated guide to structuring a **single React application**. This repo is a
+**monorepo template**. The goal is to apply the guide's ideas where they fit and
+to say why where they don't.
+
+The reference app is **`apps/app-shell`**, a server-rendered React Router app.
+[docs/architecture.md](../docs/architecture.md) describes the structure and maps each
+bulletproof-react chapter to what is done here. [spa-ssr.md](./spa-ssr.md) covers
+the design of `app-shell`.
+
+### Constraints
+
+1. **No external services.** Everything runs from `pnpm dev`; data is mocked in
+   the pages' `*.server.ts` files.
+2. **Biome stays** the only linter and formatter. Import rules, which it does
+   not cover, are dependency-cruiser's job.
+3. **The catalog is the version source of truth.** Every new shared dependency
+   goes into the `catalog:` block of `pnpm-workspace.yaml`.
+4. **Nothing gets slower.** `pnpm build`, `check-types` and `test` stay green
+   and the Turbo graph stays correct.
+
+### Non-goals
+
+- Building a real product. Features exist to demonstrate structure.
+- Adopting a hosted service (auth provider, error tracker, analytics). Show the
+  seam where one would plug in.
+- Turning `libs/ui` into a design system.
+- Replacing Turbo, pnpm catalogs, Changesets or the `libs/ui` CSS-modules
+  build. In particular, `generateScopedName` in `libs/ui/tsdown.config.ts` is
+  path-relative on purpose, for reproducible builds.
+
+---
+
+## 2. Decisions
+
+| # | Question | Decision | Choice and reason |
+| --- | --- | --- | --- |
+| D1 | Reference app | `ADOPT (modified)` | `app-shell`. It has the routes, server and pages that the topics need. |
+| D2 | Demo domain | `ADOPT (modified)` | The four existing pages: chat, translate, settings, video-editor. Together they cover server data, URL state, forms and browser-only code. |
+| D3 | Shared code | `ADOPT (modified)` | Layers and slices in each app, inspired by feature-sliced design. Code moves to `libs/feature-*` or `libs/entity-*` when a second app needs it. |
+| D4 | Boundary tool | `ADOPT` | `dependency-cruiser`. It checks resolved paths, so a relative import into another package is caught too. |
+| D5 | Router | `ADOPT (modified)` | React Router framework mode with `ssr: true`. |
+| D6 | `libs/ui` stays presentational only | `ADOPT` | It is the only published package, so app concerns would make it unpublishable. `lint:boundaries` stops it from importing other libs. |
+| D7 | `app-vite` | `ADOPT (modified)` | Keep it minimal: a client-only app showing that `libs/ui` works without React Router (M2 in `spa-ssr.md`). |
+
+---
+
+## 3. Topics
+
+### T1 — Project structure
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [project-structure.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)
+
+**Current state.** Both apps have a structure inspired by feature-sliced design. A feature used by two
+apps is a package, `libs/feature-<name>`; none exists today. This replaced the earlier
+`modules/*` packages and `libs/shell`, which only `app-shell` could use because they
+depended on its router and server. See
+[docs/architecture.md](../docs/architecture.md).
+
+**Remaining work.** None.
+
+---
+
+### T2 — Project standards
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [project-standards.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-standards.md)
+
+**Current state.** TypeScript is strict, and Biome covers lint and format.
+`apps/app-shell/app/env.server.ts` validates the server's environment at
+startup and reports every problem at once, without a schema library. There are
+no client env vars to validate. Nothing runs before a commit, and commit
+messages are unconstrained.
+
+**`DROP`: pre-commit hooks (`husky`, `lint-staged`) and `commitlint`.** Hooks add
+friction, and CI already catches lint and format problems. Changesets drives
+releases, so nothing reads the commit messages.
+
+**Remaining work.** None.
+
+---
+
+### T3 — Import boundaries
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [project-structure.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md#unidirectional-codebase)
+
+**Current state.** `.dependency-cruiser.cjs` enforces the layers, slices, segments
+and public files of [docs/architecture.md](../docs/architecture.md), and limits
+which files may import `*.server.ts`. `pnpm lint:boundaries` runs in CI. The other
+rules are under *Import boundaries* in `AGENTS.md`.
+
+**Known limit.** The `*.server.ts` check is per file, so it cannot tell a loader
+from a component in the same route file.
+
+**Remaining work.** None. A new top-level folder needs its own rule and an entry
+in the script.
+
+---
+
+### T4 — API layer
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [api-layer.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/api-layer.md)
+
+**Current state.** Loaders and actions call data functions in `*.server.ts`, and
+the server renders the result. Components never fetch directly. Mock data lives
+in the same files, so neither `pnpm dev` nor the tests need a backend.
+
+**`DROP`: TanStack Query and MSW.** React Router already loads
+data, revalidates it after an action and handles pending states, and there are
+no browser requests to an API for MSW to intercept. Revisit if a module needs
+polling or optimistic caching beyond what `useFetcher` offers.
+
+**Remaining work.** None.
+
+**Open questions.**
+- When a module gets a real backend, should its responses be validated with a
+  schema library at the `*.server.ts` boundary?
+
+---
+
+### T5 — State management
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [state-management.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/state-management.md)
+
+**Current state.** Each kind of state has a home, without a state library:
+
+| Kind | Where it lives | Example |
+| --- | --- | --- |
+| Component | `useState` | the video editor |
+| Server data | loaders and actions | chat |
+| URL | search params | translate |
+| Form | `<form>` + action, works without JavaScript | settings |
+| Preferences | cookie, read by the root loader | theme and language |
+
+The lesson to keep visible: most state that people put in a global store is
+server data and belongs in a loader.
+
+**`DROP`: Zustand and React Hook Form.** Nothing here needs a
+global client store, and a native form posting to an action is the idiom.
+
+**Remaining work.** None.
+
+---
+
+### T6 — Error handling
+
+`Decision: DEFER` · Ref: [error-handling.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/error-handling.md)
+
+**Current state.**
+- `app/root.tsx` has the root `ErrorBoundary`. Chat, settings and translate have
+  their own. Settings' boundary shows its "could not be saved" message for any
+  error, including unexpected ones. The video editor has none, so a failed load
+  of its chunk reaches the root boundary.
+- Missing or invalid input throws `data(message, { status })`. The e2e suite
+  checks the 404 and 400 statuses. Chat returns an empty-message error to its
+  form, which shows it inline.
+- `handleError` in `apps/app-shell/app/entry.server.tsx` logs and reports server
+  errors and skips 4xx responses and cancelled requests.
+- Server and browser errors and traces go to Sentry when `SENTRY_DSN` is set.
+
+**Remaining work.**
+- **A boundary around independently failing widgets**, starting with the lazy
+  video editor, so a failed chunk degrades one panel instead of the page. It
+  needs a reset that actually retries.
+- **Make settings' boundary rethrow** what it does not handle, as `AGENTS.md`
+  requires of pages.
+- **An `ErrorFallback` component in `libs/ui`**, taking `error` and `onReset`
+  props and knowing nothing about routing (D6).
+- **Specs** that render a throwing child and assert on the fallback.
+
+**Open questions.**
+- Is a notification (toast) component needed for errors that should not replace
+  the page? If so, build a minimal one in `libs/ui` or use a library?
+- Should the root boundary offer a full reload or try a soft reset?
+
+---
+
+### T7 — Security: authentication and authorization
+
+`Decision: ADOPT (modified)` · **Authentication done, authorization deferred** · Ref: [security.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/security.md)
+
+**Current state.** `apps/app-shell/app/security.server.ts` sets a nonce-based
+Content-Security-Policy in production and the other security headers. No code
+uses `dangerouslySetInnerHTML`.
+
+Sign-in is Better Auth with users and sessions in Postgres, through Drizzle. The
+session cookie is `HttpOnly`, `SameSite=Lax`, and `Secure` when
+`BETTER_AUTH_URL` is https. A middleware in `root.tsx` requires a user on every
+route except those it lists as public. There is no public sign-up. Sign-in is
+rate limited in memory, so the limit is per server instance.
+
+**Remaining work.** No roles or ownership yet.
+
+**(d) Authorization**, at two levels:
+- **Role-based (RBAC):** `ADMIN` and `USER`.
+- **Policy-based (PBAC):** rules about a specific entity, written as
+  `(user, resource) => boolean`. The demo case is deleting a chat message, which
+  its author or an admin may do. Messages have no owner today, so this needs an
+  author on each message.
+
+Hiding a button from someone who may not use it is **UX, not security**. The
+action must run the same check. State this in the authorization code and in the
+README.
+
+**(e) Dependency audit.** Done: CI runs `pnpm audit --audit-level high`, alongside
+Renovate.
+
+If a module ever renders user-supplied HTML or markdown, sanitize it first.
+
+**Open questions.**
+- Which slices does auth need? Probably `entities/user` and a login page.
+- `Secure` requires HTTPS, and the preferences cookie leaves it off because the
+  server may sit behind a plain-HTTP proxy. How should the session cookie be
+  configured for local production runs?
+
+---
+
+### T8 — Performance
+
+`Decision: DEFER` · Ref: [performance.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/performance.md)
+
+**Current state.**
+- Framework mode splits code per route.
+- The video editor is behind `lazy()` and loads after hydration;
+  `build-output.e2e.ts` asserts that it gets its own chunk.
+- `performance.e2e.ts` enforces a budget against the production server:
+  LCP < 1.5 s, INP < 200 ms and < 175 kB of gzip script per route, of which
+  Sentry is about 55 kB.
+- Sentry measures web vitals, navigations, loaders and queries in production.
+- `libs/ui` declares CSS as its only side effect, tree-shakes, and never bundles
+  React.
+
+**Remaining work.**
+- **Bundle analysis.** Add `rollup-plugin-visualizer` behind `ANALYZE=1` and an
+  `analyze` script. `turbo.json` already declares `ANALYZE`, but nothing reads
+  it. If this is not adopted, remove the declaration.
+- **A size budget for the library.** `size-limit` over `libs/ui/dist` in CI, so
+  tree-shaking is tested rather than assumed.
+- **Per-component CSS in `libs/ui`.** The build has a single entry, so all CSS
+  lands in one `dist/style.css` and a consumer of `Button` ships every
+  component's styles. Fixing that means multiple entries and a larger `exports`
+  map.
+- **React Compiler.** Decide whether to enable it, since it changes the
+  memoization advice. Until then: measure first, then memoize.
+
+**Open questions.**
+- Is a library size budget wanted, or is it noise for a template?
+- Is per-component CSS worth the larger public API while there are only three
+  components?
+- React Compiler: adopt, or document as a deliberate not-yet?
+
+---
+
+### T9 — Testing
+
+`Decision: ADOPT (modified)` · **Done** · Ref: [testing.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/testing.md)
+
+**Current state.**
+- Page routes are integration-tested with `createRoutesStub`, and their
+  loaders and actions by calling them directly.
+- Playwright covers each page's main flow, server HTML with JavaScript
+  disabled, hydration, and the production server's behavior.
+- Storybook is the visual check for `libs/ui`.
+- CI runs `pnpm test:coverage`, which fails below 85% for statements, branches,
+  functions or lines. One threshold covers the whole repo: the packages are
+  small, so a few lines would swing a threshold per package.
+
+**Remaining work.** None. Login and permission flows join the e2e suite if
+[T7](#t7--security-authentication-and-authorization) is picked up.
+
+---
+
+### T10 — Components and styling
+
+`Decision: OPEN` · Ref: [components-and-styling.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/components-and-styling.md)
+
+**Current state.** `libs/ui` has `Button`, `Card` and `Input`. Each is a folder
+with its component, CSS module and spec, re-exported from `src/index.ts`. Their
+stories are in `apps/docs-storybook/stories`, with `@storybook/addon-a11y`
+installed.
+
+**Remaining work.**
+- Add components only when another topic needs them: `ErrorFallback`
+  ([T6](#t6--error-handling)) first. Candidates after that are `Spinner`,
+  `Dialog`, `Notification`, `FormField`, `Table` and `Link`.
+- Document the convention: where a component's styles, spec and story live.
+- Add a changeset with each new component.
+
+**Open questions.**
+- `Dialog`: headless primitives (Radix, React Aria) or hand-rolled? An
+  accessible dialog is a lot of code; a dependency weighs on a minimal starter.
+- Should accessibility violations in stories fail CI?
+
+---
+
+### T11 — Deployment, CI and docs
+
+`Decision: ADOPT (modified)` · **Docs done, deployment open** · Ref: [deployment.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/deployment.md)
+
+**Current state.** `build.yml` runs build, type checks, lint, import boundaries,
+unit tests with coverage thresholds, and e2e. `release.yml` handles Changesets. `docs/architecture.md`
+describes the architecture, and the README how to build and run the production server. There
+is no deploy step; [deploy.md](./deploy.md) tracks the choice of host.
+
+**Remaining work.**
+- A CI step for the library size budget, if [T8](#t8--performance) is adopted.
+- Keep the README and `AGENTS.md` current as each topic lands.
+
+**Open questions.**
+- Preview deployments per PR (objective 10) depend on the host chosen in
+  `deploy.md`.
+
+---
+
+## 4. Order of work
+
+| Step | Work | Why here |
+| --- | --- | --- |
+| **1** (done) | Decide D6, D7, and the `DROP` recommendations in [T4](#t4--api-layer) and [T5](#t5--state-management) | No code needed, and they settle what the later steps cover. |
+| **2** (done) | [T2](#t2--project-standards) hooks and commit rules; `pnpm audit` from [T7](#t7--security-authentication-and-authorization) | Small and independent. |
+| **3** (deferred) | [T6](#t6--error-handling) errors, with `ErrorFallback` from [T10](#t10--components-and-styling) | Auth adds new ways to fail, so the fallbacks come first. |
+| **4** (deferred) | [T7](#t7--security-authentication-and-authorization) session, route protection, authorization | The largest piece. |
+| **5** (T9 done, T8 deferred) | [T8](#t8--performance) analysis and size budget; [T9](#t9--testing) coverage | Set limits once the code they measure has settled. |
+| **6** (done) | [T11](#t11--deployment-ci-and-docs) `docs/architecture.md` | Last, so it describes what was built. |
+
+Steps 2 to 5 can each ship on their own.
+
+---
+
+## 5. References
+
+All chapters are in `alan2207/bulletproof-react` on `master`. Each topic links
+its own; the overview is
+[application-overview.md](https://github.com/alan2207/bulletproof-react/blob/master/docs/application-overview.md).
